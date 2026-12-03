@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Análisis de señales electrocardiográficas sintéticas para la enseñanza de ritmos cardíacos | CardioSim B2B</title>
+  <!-- Google Fonts Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            clinical: {
+              50: '#F8FAFC', 100: '#F1F5F9', 200: '#E2E8F0', 300: '#CBD5E1',
+              400: '#94A3B8', 500: '#64748B', 600: '#475569', 700: '#334155',
+              800: '#1E293B', 900: '#0F172A',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    .ecg-shadow { box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04); }
+  </style>
+</head>
+<body class="bg-clinical-50 text-clinical-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-white border-b border-clinical-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-slate-900 flex items-center justify-center text-white shadow-sm ring-1 ring-slate-800">
+            <i data-lucide="activity" class="w-5 h-5 text-sky-400 stroke-[2.2]"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-base font-bold tracking-tight text-slate-900">CardioSim B2B</span>
+              <span class="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-sky-50 text-sky-700 border border-sky-200 rounded">
+                Clinical Standalone
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 font-medium hidden sm:block">
+              Electrofisiología y simulación bioeléctrica · <span class="font-semibold text-slate-600">Samsung Innovation Campus</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Module Selector -->
+        <nav class="flex items-center p-1 bg-clinical-100 rounded-xl border border-clinical-200">
+          <button id="nav-btn-learning" onclick="switchModule('learning')" class="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm border border-clinical-200">
+            <i data-lucide="book-open" class="w-4 h-4 text-sky-600"></i>
+            <span>1. Learning</span>
+          </button>
+          <button id="nav-btn-prediction" onclick="switchModule('prediction')" class="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/50">
+            <i data-lucide="brain-circuit" class="w-4 h-4 text-slate-400"></i>
+            <span>2. Predicción ML</span>
+          </button>
+          <button id="nav-btn-game" onclick="switchModule('game')" class="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/50">
+            <i data-lucide="gamepad-2" class="w-4 h-4 text-slate-400"></i>
+            <span>3. SkillStat Game</span>
+          </button>
+        </nav>
+
+        <div class="hidden lg:flex items-center gap-4 text-xs font-mono">
+          <div class="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-slate-600 font-medium">Lead II Standard</span>
+            <span class="text-slate-400">|</span>
+            <span class="text-slate-700 font-semibold">25 mm/s · 10 mm/mV</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full">
+
+    <!-- ==================== WINDOW 1: LEARNING ==================== -->
+    <section id="module-learning" class="space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-clinical-200">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="p-1 rounded-md bg-sky-100 text-sky-800">
+              <i data-lucide="book-open" class="w-4 h-4"></i>
+            </span>
+            <h1 class="text-xl font-bold tracking-tight text-slate-900">
+              Ventana 1: Atlas Electrofisiológico Interactivo (LEARNING)
+            </h1>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">
+            Simulación Lead II de los 27 ritmos cardíacos principales con audio QRS sincronizado y desglose bioeléctrico.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-1 text-xs font-medium rounded-md border font-mono bg-sky-50 text-sky-800 border-sky-200">Catálogo: 27 Ritmos Lead II</span>
+          <span class="px-2.5 py-1 text-xs font-medium rounded-md border font-mono bg-emerald-50 text-emerald-800 border-emerald-200">Guías AHA / ERC 2025</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Rhythms Library (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-xl border border-clinical-200 shadow-sm p-4 flex flex-col h-[740px]">
+          <div class="relative mb-3">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-2.5 text-slate-400"></i>
+            <input type="text" id="rhythm-search" placeholder="Buscar arritmia, bloqueo..." oninput="filterRhythms()" class="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-sky-500">
+          </div>
+
+          <div class="flex flex-wrap gap-1 mb-3 pb-2 border-b border-slate-100" id="category-chips">
+            <!-- Injected by JS -->
+          </div>
+
+          <div class="flex-1 overflow-y-auto space-y-1 pr-1" id="rhythm-list">
+            <!-- Injected by JS -->
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-100 text-[10px] text-slate-400 text-center font-mono" id="rhythm-count-label">
+            27 ritmos disponibles
+          </div>
+        </div>
+
+        <!-- Monitor & Details (8 cols) -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="bg-white rounded-xl border border-clinical-200 shadow-sm overflow-hidden">
+            <!-- Toolbar -->
+            <div class="bg-white border-b border-clinical-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2">
+                  <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-rose-50 border border-rose-100 text-rose-600">
+                    <i data-lucide="heart" id="pulse-heart" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <div class="flex items-baseline gap-1.5">
+                      <span id="telemetry-hr" class="font-mono text-2xl font-bold text-slate-900 leading-none">72</span>
+                      <span class="text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">LPM</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
+                <div class="hidden sm:block">
+                  <span id="telemetry-name" class="text-xs font-semibold text-slate-800 tracking-tight block">Ritmo Sinusal Normal</span>
+                  <span class="text-[10px] text-slate-400 font-mono">Lead II · 25 mm/s · 10 mm/mV</span>
+                </div>
+              </div>
+
+              <!-- Controls -->
+              <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg">
+                  <button id="btn-sound-mute" onclick="toggleAudioMute()" class="text-slate-600 hover:text-slate-900">
+                    <i data-lucide="volume-2" class="w-4 h-4 text-sky-600"></i>
+                  </button>
+                  <input type="range" id="sound-vol" min="0" max="1" step="0.05" value="0.5" oninput="changeAudioVol(this.value)" class="w-16 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600">
+                </div>
+
+                <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-medium">
+                  <button id="btn-mode-dynamic" onclick="setMode('dynamic')" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs font-semibold">Barrido</button>
+                  <button id="btn-mode-static" onclick="setMode('static')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">Tira 6s</button>
+                </div>
+
+                <button id="btn-grid-toggle" onclick="toggleGrid()" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100">
+                  <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+                  <span id="grid-label">Papel Médico</span>
+                </button>
+
+                <button id="btn-caliper-toggle" onclick="toggleCaliper()" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+                  <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                  <span>Caliper</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="relative p-3 bg-slate-50" id="canvas-container">
+              <canvas id="ecg-canvas" width="760" height="280" class="block w-full h-[280px] rounded-xl overflow-hidden ecg-shadow border border-slate-200"></canvas>
+
+              <!-- Electronic Caliper SVG Overlay -->
+              <svg id="caliper-svg" class="absolute inset-0 z-30 pointer-events-auto cursor-crosshair select-none hidden" width="760" height="280">
+                <line id="caliper-connector" x1="260" y1="140" x2="420" y2="140" stroke="#0284C7" stroke-width="2.5" stroke-dasharray="4 2" class="cursor-move"></line>
+                <line id="caliper-line1" x1="260" y1="0" x2="260" y2="280" stroke="#0284C7" stroke-width="1.5" opacity="0.8"></line>
+                <circle id="caliper-c1" cx="260" cy="140" r="7" fill="#0284C7" stroke="#FFFFFF" stroke-width="2" class="cursor-ew-resize"></circle>
+                <line id="caliper-line2" x1="420" y1="0" x2="420" y2="280" stroke="#0284C7" stroke-width="1.5" opacity="0.8"></line>
+                <circle id="caliper-c2" cx="420" cy="140" r="7" fill="#0284C7" stroke="#FFFFFF" stroke-width="2" class="cursor-ew-resize"></circle>
+                <foreignObject id="caliper-hud" x="270" y="10" width="220" height="64" class="pointer-events-none">
+                  <div class="bg-slate-900/90 text-white text-[11px] font-mono px-3 py-1.5 rounded-lg shadow-lg border border-slate-700 flex flex-col gap-0.5">
+                    <div class="flex justify-between items-center text-sky-400 font-semibold">
+                      <span>Intervalo Δt:</span>
+                      <span id="hud-dt">840 ms</span>
+                    </div>
+                    <div class="flex justify-between items-center text-slate-300">
+                      <span>FC (60/RR):</span>
+                      <span id="hud-bpm" class="text-emerald-400 font-bold">71 lpm</span>
+                    </div>
+                    <div class="flex justify-between items-center text-slate-400 text-[10px]">
+                      <span>Amplitud ΔV:</span>
+                      <span id="hud-dv">0.00 mV</span>
+                    </div>
+                  </div>
+                </foreignObject>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Profile Tabs -->
+          <div class="bg-white rounded-xl border border-clinical-200 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-clinical-200 pb-3">
+              <div class="flex items-center gap-2">
+                <button onclick="setTab('params')" id="tab-btn-params" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white shadow-xs">
+                  <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                  <span>1. Desglose de Ondas & Parámetros</span>
+                </button>
+                <button onclick="setTab('physio')" id="tab-btn-physio" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                  <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i>
+                  <span>2. Fisiopatología & Diagnóstico</span>
+                </button>
+                <button onclick="setTab('treatment')" id="tab-btn-treatment" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                  <i data-lucide="pill" class="w-3.5 h-3.5"></i>
+                  <span>3. Tratamiento Guías AHA/ERC</span>
+                </button>
+              </div>
+              <span id="details-category-badge" class="text-[11px] font-mono text-slate-500 font-semibold">Ritmos Sinusales</span>
+            </div>
+
+            <!-- Tab Content Params -->
+            <div id="tab-content-params" class="space-y-4">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                  <div class="text-[10px] font-mono uppercase text-slate-400">Frecuencia Cardíaca</div>
+                  <div id="param-hr" class="text-base font-bold text-slate-900 font-mono mt-0.5">72 lpm</div>
+                  <div id="param-hr-range" class="text-[10px] text-slate-500 font-mono">60 - 100 lpm</div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                  <div class="text-[10px] font-mono uppercase text-slate-400">Intervalo PR</div>
+                  <div id="param-pr" class="text-base font-bold text-slate-900 font-mono mt-0.5">160 ms</div>
+                  <div id="param-pr-range" class="text-[10px] text-slate-500 font-mono">120 - 200 ms</div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                  <div class="text-[10px] font-mono uppercase text-slate-400">Complejo QRS</div>
+                  <div id="param-qrs" class="text-base font-bold text-slate-900 font-mono mt-0.5">80 ms</div>
+                  <div id="param-qrs-range" class="text-[10px] text-slate-500 font-mono">&lt; 120 ms</div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                  <div class="text-[10px] font-mono uppercase text-slate-400">Intervalo QT / QTc</div>
+                  <div id="param-qt" class="text-base font-bold text-slate-900 font-mono mt-0.5">380 / 415 ms</div>
+                  <div class="text-[10px] text-slate-500 font-mono">Bazzet correction</div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div class="p-3 bg-clinical-50 rounded-lg border border-clinical-200">
+                  <span class="font-semibold text-slate-900 block mb-1">Morfología Onda P:</span>
+                  <p id="param-pwave" class="text-slate-600 leading-relaxed"></p>
+                </div>
+                <div class="p-3 bg-clinical-50 rounded-lg border border-clinical-200">
+                  <span class="font-semibold text-slate-900 block mb-1">Regularidad del Ritmo:</span>
+                  <p id="param-regularity" class="text-slate-600 leading-relaxed"></p>
+                </div>
+                <div class="p-3 bg-clinical-50 rounded-lg border border-clinical-200">
+                  <span class="font-semibold text-slate-900 block mb-1">Segmento ST:</span>
+                  <p id="param-st" class="text-slate-600 leading-relaxed"></p>
+                </div>
+                <div class="p-3 bg-clinical-50 rounded-lg border border-clinical-200">
+                  <span class="font-semibold text-slate-900 block mb-1">Onda T:</span>
+                  <p id="param-twave" class="text-slate-600 leading-relaxed"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab Content Physio -->
+            <div id="tab-content-physio" class="space-y-3 text-xs hidden">
+              <div class="p-3.5 bg-clinical-50 rounded-lg border border-clinical-200">
+                <div class="flex items-center gap-1.5 font-semibold text-slate-900 mb-1">
+                  <i data-lucide="heart-pulse" class="w-4 h-4 text-sky-600"></i>
+                  <span>Mecanismo Electrofisiológico y Conducción Bioeléctrica:</span>
+                </div>
+                <p id="physio-mechanism" class="text-slate-700 leading-relaxed pl-5.5"></p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                  <span class="font-semibold text-slate-900 block mb-1">Etiología y Causas Frecuentes:</span>
+                  <p id="physio-etiology" class="text-slate-600 leading-relaxed"></p>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                  <span class="font-semibold text-slate-900 block mb-1">Presentación Clínica & Signos:</span>
+                  <p id="physio-presentation" class="text-slate-600 leading-relaxed"></p>
+                </div>
+              </div>
+              <div class="p-3 bg-amber-50/60 rounded-lg border border-amber-200/80">
+                <span class="font-semibold text-amber-900 block mb-1">Diagnóstico Diferencial Clave:</span>
+                <p id="physio-differential" class="text-amber-800 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <!-- Tab Content Treatment -->
+            <div id="tab-content-treatment" class="space-y-3 text-xs hidden">
+              <div class="p-4 bg-emerald-50/70 rounded-xl border border-emerald-200">
+                <div class="flex items-center gap-2 font-semibold text-emerald-950 mb-2 text-sm">
+                  <i data-lucide="pill" class="w-4 h-4 text-emerald-600"></i>
+                  <span>Protocolo Terapéutico y Conducta Médica (AHA ACLS / ESC):</span>
+                </div>
+                <p id="treatment-protocol" class="text-emerald-900 leading-relaxed pl-6"></p>
+              </div>
+              <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 text-slate-600 flex items-start gap-2">
+                <i data-lucide="info" class="w-4 h-4 text-slate-400 shrink-0 mt-0.5"></i>
+                <p class="text-[11px] leading-relaxed">
+                  <strong>Criterio de Seguridad:</strong> En presencia de inestabilidad hemodinámica grave, la intervención eléctrica inmediata (cardioversión sincronizada o desfibrilación) o el marcapasos temporal precede a la farmacoterapia.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== WINDOW 2: PREDICTION ==================== -->
+    <section id="module-prediction" class="space-y-6 hidden">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-clinical-200">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="p-1 rounded-md bg-indigo-100 text-indigo-800">
+              <i data-lucide="brain-circuit" class="w-4 h-4"></i>
+            </span>
+            <h1 class="text-xl font-bold tracking-tight text-slate-900">
+              Ventana 2: Heart Disease Prediction & Estratificación Clínica
+            </h1>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">
+            Algoritmo de predicción coronaria basado en el dataset UCI Cleveland (10 parámetros clínicos) y guías de la ACC / AHA.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-500 font-medium mr-1 hidden sm:inline">Casos Guía:</span>
+          <button onclick="loadPresetCase('low')" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">Caso 1: Bajo</button>
+          <button onclick="loadPresetCase('mod')" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100">Caso 2: Moderado</button>
+          <button onclick="loadPresetCase('high')" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Caso 3: Crítico</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Form (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-xl border border-clinical-200 shadow-sm p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">Parámetros Clínicos del Paciente</h2>
+          </div>
+
+          <div class="space-y-3.5 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-slate-700 font-semibold mb-1">1. Edad: <span id="lbl-age" class="font-mono text-sky-700">55</span> años</label>
+                <input type="range" id="inp-age" min="20" max="85" value="55" oninput="updatePredictionParam()" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600">
+              </div>
+              <div>
+                <label class="block text-slate-700 font-semibold mb-1">2. Sexo Biológico</label>
+                <select id="inp-sex" onchange="updatePredictionParam()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none">
+                  <option value="1">Masculino</option>
+                  <option value="0">Femenino</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-slate-700 font-semibold mb-1">3. Tipo de Dolor Torácico (Chest Pain)</label>
+              <select id="inp-cp" onchange="updatePredictionParam()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none">
+                <option value="0">0: Asintomático</option>
+                <option value="1" selected>1: Angina Atípica</option>
+                <option value="2">2: Dolor No Anginoso</option>
+                <option value="3">3: Angina Típica Opresiva</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-slate-700 font-semibold mb-1">4. Presión Sist.: <span id="lbl-trestbps" class="font-mono text-sky-700">135</span> mmHg</label>
+                <input type="range" id="inp-trestbps" min="90" max="200" value="135" oninput="updatePredictionParam()" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600">
+              </div>
+              <div>
+                <label class="block text-slate-700 font-semibold mb-1">5. Colesterol: <span id="lbl-chol" class="font-mono text-sky-700">230</span> mg/dL</label>
+                <input type="range" id="inp-chol" min="130" max="450" value="230" oninput="updatePredictionParam()" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-slate-700 font-semibold mb-1">6. Glucemia Ayunas</label>
+                <select id="inp-fbs" onchange="updatePredictionParam()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg">
+                  <option value="0">Normal (≤ 120 mg/dL)</option>
+                  <option value="1">Elevada (&gt; 120 mg/dL)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-slate-700 font-semibold mb-1">7. ECG Reposo</label>
+                <select id="inp-restecg" onchange="updatePredictionParam()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg">
+                  <option value="0">0: Normal</option>
+                  <option value="1" selected>1: Alteración onda ST-T</option>
+                  <option value="2">2: Hipertrofia Ventr. Izq.</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-slate-700 font-semibold mb-1">8. FC Máx: <span id="lbl-thalach" class="font-mono text-sky-700">145</span> lpm</label>
+                <input type="range" id="inp-thalach" min="70" max="210" value="145" oninput="updatePredictionParam()" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600">
+              </div>
+              <div>
+                <label class="block text-slate-700 font-semibold mb-1">9. Angina Esfuerzo</label>
+                <select id="inp-exang" onchange="updatePredictionParam()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg">
+                  <option value="0">No inducida (0)</option>
+                  <option value="1">Sí inducida (1)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-slate-700 font-semibold mb-1">10. Depresión ST: <span id="lbl-oldpeak" class="font-mono text-sky-700">1.2</span> mm</label>
+                <input type="range" id="inp-oldpeak" min="0" max="6" step="0.1" value="1.2" oninput="updatePredictionParam()" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600">
+              </div>
+              <div>
+                <label class="block text-slate-700 font-semibold mb-1">11. Pendiente ST</label>
+                <select id="inp-slope" onchange="updatePredictionParam()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg">
+                  <option value="2">Ascendente</option>
+                  <option value="1" selected>Plana</option>
+                  <option value="0">Descendente</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prediction Result (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-xl border border-clinical-200 shadow-sm p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+              <div>
+                <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Resultado de Predicción Algorítmica</span>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span id="pred-prob" class="text-3xl font-extrabold font-mono text-slate-900">42.5%</span>
+                  <span class="text-xs text-slate-500 font-medium">Probabilidad de Enfermedad Arterial Coronaria</span>
+                </div>
+              </div>
+              <span id="pred-risk-badge" class="px-2.5 py-1 text-xs font-medium rounded-md border font-mono bg-sky-50 text-sky-800 border-sky-200">Riesgo Moderado</span>
+            </div>
+
+            <div class="mt-3">
+              <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                <div id="pred-bar" class="h-2.5 rounded-full bg-sky-500 transition-all duration-300" style="width: 42.5%;"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-400 font-mono mt-1">
+                <span>0% (Bajo)</span>
+                <span>20% (Moderado)</span>
+                <span>50% (Alto)</span>
+                <span>75%+ (Crítico)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Radar Chart & Disease Definition -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="md:col-span-6 bg-white rounded-xl border border-clinical-200 shadow-sm p-4 flex flex-col items-center justify-center">
+              <div class="w-full flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-800">Gráfico Radar de Factores</span>
+                <span class="text-[10px] font-mono text-emerald-600 font-medium">--- Normal Ref</span>
+              </div>
+              <svg id="pred-radar-svg" width="280" height="280" class="mx-auto block select-none"></svg>
+            </div>
+
+            <div class="md:col-span-6 bg-white rounded-xl border border-clinical-200 shadow-sm p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-900 mb-2">
+                  <i data-lucide="file-text" class="w-4 h-4 text-sky-600"></i>
+                  <span id="pred-disease-title">Cardiopatía Isquémica Crónica</span>
+                </div>
+                <span id="pred-disease-icd" class="inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 mb-2">CIE-10: I25.1</span>
+                <p id="pred-disease-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+              </div>
+              <div class="mt-3 pt-3 border-t border-slate-100 text-[10px] text-slate-400 font-mono">
+                Modelo: Scikit-Learn Logistic Regression + Heurística Experta
+              </div>
+            </div>
+          </div>
+
+          <!-- Medical Indications -->
+          <div class="bg-white rounded-xl border border-clinical-200 shadow-sm p-5 space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">Recomendaciones de Control & Manejo Médico (AHA/ACC)</h3>
+            <div>
+              <div class="flex items-center gap-2 text-xs font-semibold text-slate-800 mb-2">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                <span>Medidas No Farmacológicas y Estilo de Vida:</span>
+              </div>
+              <ul id="pred-non-pharm" class="space-y-1.5 text-xs text-slate-600 pl-6 list-disc"></ul>
+            </div>
+            <div class="pt-2 border-t border-slate-100">
+              <div class="flex items-center gap-2 text-xs font-semibold text-slate-800 mb-2">
+                <i data-lucide="pill" class="w-4 h-4 text-sky-600"></i>
+                <span>Tratamiento Farmacológico Orientativo:</span>
+              </div>
+              <ul id="pred-pharm" class="space-y-1.5 text-xs text-slate-600 pl-6 list-disc"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== WINDOW 3: GAME ==================== -->
+    <section id="module-game" class="space-y-6 hidden">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-clinical-200">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="p-1 rounded-md bg-emerald-100 text-emerald-800">
+              <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+            </span>
+            <h1 class="text-xl font-bold tracking-tight text-slate-900">
+              Ventana 3: SkillStat 6-Second ECG Challenge (GAME)
+            </h1>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">
+            Identifica el ritmo mostrado en pantalla bajo presión de tiempo con retroalimentación pedagógica instantánea.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openSkillStatModal()" class="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-all" title="Ver reglas e instrucciones oficiales de SkillStat">
+            <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span>Instrucciones</span>
+          </button>
+          <button id="game-btn-play" onclick="startGame()" class="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-sm">
+            <i data-lucide="play" class="w-4 h-4 fill-white"></i>
+            <span>Iniciar Juego / Play</span>
+          </button>
+          <button id="game-btn-next" onclick="nextRhythmGame()" class="hidden flex items-center gap-1.5 px-3 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold rounded-lg shadow-sm">
+            <span>Siguiente Ritmo</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="game-btn-reset" onclick="resetGame()" class="hidden flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Reiniciar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SkillStat Scoreboard -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-white p-3 rounded-xl border border-clinical-200 shadow-sm font-mono text-center">
+        <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+          <div class="text-[10px] text-slate-400 uppercase"># Intentos</div>
+          <div id="game-attempts" class="text-xl font-bold text-slate-900 mt-0.5">0</div>
+        </div>
+        <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+          <div class="text-[10px] text-slate-400 uppercase"># Aciertos</div>
+          <div id="game-correct" class="text-xl font-bold text-emerald-600 mt-0.5">0</div>
+        </div>
+        <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+          <div class="text-[10px] text-slate-400 uppercase">% Precisión</div>
+          <div id="game-accuracy" class="text-xl font-bold text-sky-600 mt-0.5">0%</div>
+        </div>
+        <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+          <div class="text-[10px] text-slate-400 uppercase">Racha / Máx</div>
+          <div id="game-streak" class="text-xl font-bold text-amber-600 mt-0.5">0 / 0</div>
+        </div>
+        <div class="p-2 bg-slate-50 rounded-lg border border-slate-100 col-span-2 sm:col-span-1">
+          <div class="text-[10px] text-slate-400 uppercase">Tiempo Restante</div>
+          <div id="game-timer" class="text-xl font-bold text-slate-900 mt-0.5">00:60</div>
+        </div>
+      </div>
+
+      <!-- Game Monitor -->
+      <div class="bg-white rounded-xl border border-clinical-200 shadow-sm overflow-hidden">
+        <div class="p-3 bg-slate-50">
+          <canvas id="game-canvas" width="760" height="260" class="block w-full h-[260px] rounded-xl overflow-hidden ecg-shadow border border-slate-200"></canvas>
+        </div>
+      </div>
+
+      <!-- Feedback Box -->
+      <div id="game-feedback" class="hidden p-4 rounded-xl border shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-black/10">
+          <div class="flex items-center gap-2">
+            <span id="game-feedback-icon"></span>
+            <div>
+              <h4 id="game-feedback-title" class="text-sm font-bold"></h4>
+              <span id="game-feedback-category" class="text-xs opacity-80"></span>
+            </div>
+          </div>
+          <button id="game-btn-prep" onclick="goToPrepMode()" class="flex items-center gap-1.5 px-3 py-1.5 bg-white text-slate-800 text-xs font-semibold rounded-lg border border-slate-300 shadow-xs hover:bg-slate-50">
+            <i data-lucide="book-open" class="w-3.5 h-3.5 text-sky-600"></i>
+            <span>Modo Prep / Estudiar este Ritmo</span>
+          </button>
+        </div>
+        <div class="mt-3 grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+          <div class="p-2.5 bg-white/70 rounded-lg border border-black/5">
+            <span class="font-semibold block text-[11px] opacity-75">Frecuencia & Regularidad:</span>
+            <p id="game-crit-hr" class="mt-0.5"></p>
+            <p id="game-crit-reg"></p>
+          </div>
+          <div class="p-2.5 bg-white/70 rounded-lg border border-black/5">
+            <span class="font-semibold block text-[11px] opacity-75">Onda P & Complejo QRS:</span>
+            <p id="game-crit-pwave" class="mt-0.5"></p>
+            <p id="game-crit-qrs"></p>
+          </div>
+          <div class="p-2.5 bg-white/70 rounded-lg border border-black/5">
+            <span class="font-semibold block text-[11px] opacity-75">Conducta Médica / Tratamiento:</span>
+            <p id="game-crit-treatment" class="mt-0.5 truncate"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-Columns Selector -->
+      <div class="bg-white rounded-xl border border-clinical-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-800">Diagnóstico Diferencial (27 Ritmos SkillStat)</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3" id="game-columns-container">
+          <!-- 5 Columns injected by JS -->
+        </div>
+      </div>
+
+      <!-- SkillStat Intro & Rules Modal -->
+      <div id="skillstat-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 max-w-lg w-full space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-xs font-mono">
+                6s
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">The 6 Second ECG</h3>
+                <p class="text-xs text-sky-600 font-semibold">Explore. Review. Play.</p>
+              </div>
+            </div>
+            <button onclick="closeSkillStatModal()" class="text-slate-400 hover:text-slate-600 text-sm font-semibold p-1">
+              ✕
+            </button>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            The Six Second ECG Simulator generates 27 of the most common cardiac rhythms (lead II) for you to explore and identify. Begin by selecting <strong>'Play'</strong>. Identify the rhythm displayed by selecting its name below. If correct, the timer will stop. Select <strong>'Next Rhythm'</strong> to randomly select another ECG rhythm and trigger the clock to continue. At any time, select <strong>'Reset'</strong> to end the game. Choosing <strong>'Prep'</strong> will close the game and open <strong>'Prep'</strong> mode. Good luck!
+          </p>
+          <div class="pt-2 flex justify-end">
+            <button onclick="confirmStartGame()" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg shadow-sm transition-all">
+              OK, Entendido
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Time-Up Summary Modal -->
+      <div id="timeup-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 max-w-md w-full space-y-4 text-center">
+          <div class="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
+            <i data-lucide="clock" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">¡Tiempo Cumplido! (60s)</h3>
+            <p class="text-xs text-slate-500 mt-1">Has finalizado tu ronda del SkillStat 6-Second Challenge.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono py-2">
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+              <span class="text-[10px] text-slate-400 uppercase block">Aciertos / Intentos</span>
+              <span id="timeup-summary-score" class="text-lg font-bold text-slate-900">0 / 0</span>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+              <span class="text-[10px] text-slate-400 uppercase block">Precisión</span>
+              <span id="timeup-summary-acc" class="text-lg font-bold text-sky-600">0%</span>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200 col-span-2">
+              <span class="text-[10px] text-slate-400 uppercase block">Mejor Racha de Aciertos</span>
+              <span id="timeup-summary-streak" class="text-lg font-bold text-amber-600">0 consecutivas</span>
+            </div>
+          </div>
+          <div class="flex gap-2 justify-center pt-2">
+            <button onclick="startGame()" class="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-all">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Jugar Otra Ronda</span>
+            </button>
+            <button onclick="closeTimeUpModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-all">
+              Cerrar
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-clinical-200 mt-12 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-800">CardioSim B2B · Simulador educativo de ECG</span>
+        <span>·</span>
+        <span>Electrofisiología & Bioingeniería</span>
+        <span>·</span>
+        <span class="font-semibold text-slate-700">Samsung Innovation Campus · Ecuador 2026</span>
+      </div>
+      <div class="flex items-center gap-4 text-[11px] font-mono text-slate-400">
+        <span>AHA / ERC ACLS Protocol Standards</span>
+        <span>·</span>
+        <span>Lead II 25mm/s 10mm/mV</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Application Logic Scripts -->
+  <script>
+    // --- 27 Rhythms Database ---
+    const RHYTHMS = [
+      { id:"nsr", name:"Ritmo Sinusal Normal", name_en:"Normal Sinus Rhythm (NSR)", category:"Sinus Rhythms", category_es:"Ritmos Sinusales", heart_rate_bpm:72, hr_range:"60 - 100 lpm", regularity:"Regular", p_wave:"Normal, positiva en II, precede a cada QRS", pr_interval_ms:160, pr_interval_range:"120 - 200 ms", qrs_duration_ms:80, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"380 / 415 ms", st_segment:"Isoeléctrico", t_wave:"Positiva concordante", electrophysiology:"Despolarización fisiológica iniciada en nodo sinusal (NSA) a 60-100 lpm conducida por vías internodales, nodo AV, Haz de His y Purkinje.", etiology:"Fisiológico normal.", clinical_presentation:"Asintomático, pulsos regulares.", differential_diagnosis:"Bradicardia o taquicardia sinusal según frecuencia.", treatment:"No requiere tratamiento." },
+      { id:"sinus_bradycardia", name:"Bradicardia Sinusal", name_en:"Sinus Bradycardia", category:"Sinus Rhythms", category_es:"Ritmos Sinusales", heart_rate_bpm:48, hr_range:"< 60 lpm", regularity:"Regular", p_wave:"Normal y positiva", pr_interval_ms:170, pr_interval_range:"120 - 200 ms", qrs_duration_ms:80, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"420 / 410 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"Enlentecimiento de fase 4 en células marcapaso sinusales.", etiology:"Atletas, hipotermia, hipotiroidismo, beta-bloqueantes, IAM inferior.", clinical_presentation:"Fatiga, presíncope si hay bajo gasto.", differential_diagnosis:"Bloqueo AV 2:1, paro sinusal.", treatment:"Asintomático: observación. Sintomático: Atropina 1 mg IV o marcapasos." },
+      { id:"sinus_tachycardia", name:"Taquicardia Sinusal", name_en:"Sinus Tachycardia", category:"Sinus Rhythms", category_es:"Ritmos Sinusales", heart_rate_bpm:128, hr_range:"101 - 160 lpm", regularity:"Regular", p_wave:"Normal, precede a cada QRS", pr_interval_ms:140, pr_interval_range:"120 - 200 ms", qrs_duration_ms:78, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"310 / 440 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"Descarga acelerada sinusal por estímulo simpático o retiro vagal.", etiology:"Ejercicio, fiebre, anemia, hipovolemia, tirotoxicosis, dolor.", clinical_presentation:"Palpitaciones, disnea de esfuerzo.", differential_diagnosis:"SVT, flutter auricular 2:1.", treatment:"Tratar causa subyacente (hidratación, antitérmicos, analgesia)." },
+      { id:"sinus_arrhythmia", name:"Arritmia Sinusal", name_en:"Sinus Arrhythmia", category:"Sinus Rhythms", category_es:"Ritmos Sinusales", heart_rate_bpm:70, hr_range:"60 - 100 lpm", regularity:"Irregular fluctuante con respiración", p_wave:"Normal en II", pr_interval_ms:150, pr_interval_range:"120 - 200 ms", qrs_duration_ms:80, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"380 / 410 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"Modulación fásica del automatismo sinusal por tono vagal respiratorio.", etiology:"Común y benigno en jóvenes y atletas.", clinical_presentation:"Asintomático.", differential_diagnosis:"Marcapasos errante, extrasístoles.", treatment:"Ninguno. Variante fisiológica normal." },
+      { id:"sinus_exit_block", name:"Bloqueo de Salida Sinusal", name_en:"Sinus Exit Block", category:"Sinus Rhythms", category_es:"Ritmos Sinusales", heart_rate_bpm:55, hr_range:"Variable", regularity:"Irregular con pausas que son múltiplos de P-P", p_wave:"Normal en latidos conducidos; ausente en pausa", pr_interval_ms:160, pr_interval_range:"120 - 200 ms", qrs_duration_ms:82, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"390 / 415 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"El impulso sinusal se genera pero se bloquea en tejido perinodal.", etiology:"Isquemia de arteria nodal, fibrosis senil, digital, amiodarona.", clinical_presentation:"Pausas, mareo, síncope.", differential_diagnosis:"Paro sinusal (pausa no es múltiplo exacto).", treatment:"Marcapasos permanente si produce síncope." },
+      { id:"sinus_arrest", name:"Paro Sinusal (Pausa Sinusal)", name_en:"Sinus Arrest", category:"Sinus Rhythms", category_es:"Ritmos Sinusales", heart_rate_bpm:45, hr_range:"Variable con pausa > 2.0s", regularity:"Irregular por pausa súbita", p_wave:"Normal en latidos; ausente en pausa", pr_interval_ms:160, pr_interval_range:"120 - 200 ms", qrs_duration_ms:82, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"400 / 410 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"Falla intrínseca temporal del nodo sinusal en generar potenciales.", etiology:"Enfermedad del seno enfermo, IAM, hipertonía vagal.", clinical_presentation:"Presíncope, síncope de Stokes-Adams.", differential_diagnosis:"Bloqueo de salida sinoauricular, asistolia.", treatment:"Atropina aguda. Marcapasos definitivo (DDD)." },
+      { id:"nsr_with_pac", name:"Ritmo Sinusal con Extrasístoles Auriculares (PAC)", name_en:"NSR with PAC", category:"Atrial Rhythms", category_es:"Arritmias Auriculares", heart_rate_bpm:76, hr_range:"60 - 100 lpm", regularity:"Básicamente regular con latidos prematuros", p_wave:"Onda P' prematura con morfología alterada", pr_interval_ms:150, pr_interval_range:"Variable en latido ectópico", qrs_duration_ms:80, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"375 / 410 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"Foco ectópico auricular despolariza antes del siguiente impulso sinusal.", etiology:"Cafeína, estrés, privación de sueño, hipopotasemia.", clinical_presentation:"Sensación de 'vuelco' en el pecho.", differential_diagnosis:"PVC, PJC.", treatment:"Benigno. Reaseguro; suspender estimulantes." },
+      { id:"svt", name:"Taquicardia Supraventricular (SVT / PSVT)", name_en:"SVT", category:"Atrial Rhythms", category_es:"Arritmias Auriculares", heart_rate_bpm:185, hr_range:"150 - 250 lpm", regularity:"Estrictamente regular", p_wave:"Oculta en QRS o pseudo-r'", pr_interval_ms:0, pr_interval_range:"No medible", qrs_duration_ms:82, qrs_duration_range:"60 - 100 ms (estrecho)", qt_qtc_ms:"240 / 420 ms", st_segment:"Infradesnivel por taquicardia", t_wave:"Normal", electrophysiology:"Reentrada en el nodo AV (TRNAV) o vía accesoria (TRAV).", etiology:"Congénito, estimulantes, estrés.", clinical_presentation:"Palpitaciones súbitas, mareo, disnea.", differential_diagnosis:"Taquicardia sinusal, flutter 2:1.", treatment:"Maniobra de Valsalva modificada, Adenosina 6 mg/12 mg IV. Cardioversión si inestable." },
+      { id:"atrial_fibrillation", name:"Fibrilación Auricular (AFib)", name_en:"Atrial Fibrillation", category:"Atrial Rhythms", category_es:"Arritmias Auriculares", heart_rate_bpm:115, hr_range:"Variable 110-180 lpm", regularity:"Irregularmente irregular", p_wave:"Ausencia total; ondas f caóticas 350-600/min", pr_interval_ms:0, pr_interval_range:"Inexistente", qrs_duration_ms:82, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"330 / 430 ms", st_segment:"Variable", t_wave:"Deforme por ondas f", electrophysiology:"Microrreentradas múltiples caóticas en aurículas (venas pulmonares). Pérdida de patada auricular.", etiology:"Hipertensión, valvulopatía, cardiopatía isquémica, alcohol.", clinical_presentation:"Palpitaciones irregulares, disnea, riesgo de ACV.", differential_diagnosis:"Flutter con conducción variable.", treatment:"Anticoagulación oral (DOACs), control de frecuencia (Beta-bloqueantes/Diltiazem), cardioversión." },
+      { id:"atrial_flutter", name:"Flutter Auricular (AFlutter)", name_en:"Atrial Flutter", category:"Atrial Rhythms", category_es:"Arritmias Auriculares", heart_rate_bpm:150, hr_range:"Auricular 300 lpm, Ventricular 150 lpm (2:1)", regularity:"Regular (en 2:1 fijo)", p_wave:"Ondas F en diente de sierra continuas", pr_interval_ms:0, pr_interval_range:"No medible", qrs_duration_ms:80, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"310 / 425 ms", st_segment:"Distorsionado por ondas F", t_wave:"Enmascarada", electrophysiology:"Macrorreentrada en aurícula derecha alrededor de válvula tricúspide (istmo cavotricuspídeo).", etiology:"EPOC, hipertensión pulmonar, cirugía cardíaca previa.", clinical_presentation:"Palpitaciones continuas, intolerancia al esfuerzo.", differential_diagnosis:"SVT, taquicardia sinusal.", treatment:"Cardioversión eléctrica 50 J, anticoagulación, ablación definitiva de istmo CTI." },
+      { id:"paced_atrial", name:"Ritmo con Marcapasos Auricular", name_en:"Paced Atrial", category:"Atrial Rhythms", category_es:"Arritmias Auriculares", heart_rate_bpm:70, hr_range:"Programado (60-80 lpm)", regularity:"Regular", p_wave:"Precedida de espícula estrecha (pacing spike)", pr_interval_ms:170, pr_interval_range:"Normal", qrs_duration_ms:80, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"380 / 410 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"Estimulación eléctrica artificial directa sobre aurícula derecha con conducción intrínseca His-Purkinje.", etiology:"Disfunción del nodo sinusal con nodo AV intacto.", clinical_presentation:"Asintomático con marcapasos funcional.", differential_diagnosis:"Marcapasos DDD.", treatment:"Monitoreo telemétrico de umbrales y batería." },
+      { id:"first_degree_avb", name:"Bloqueo AV de 1° Grado", name_en:"NSR with 1° AVB", category:"AV Blocks", category_es:"Bloqueos Auriculoventriculares", heart_rate_bpm:68, hr_range:"60 - 100 lpm", regularity:"Regular", p_wave:"Normal, toda P conduce a QRS (1:1)", pr_interval_ms:260, pr_interval_range:"> 200 ms CONSTANTE", qrs_duration_ms:80, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"385 / 410 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"Retraso anormal fijo en nodo AV sin fallo de conducción.", etiology:"Hipertonía vagal, fármacos (digoxina, beta-bloqueantes), IAM inferior.", clinical_presentation:"Generalmente asintomático.", differential_diagnosis:"Bloqueo AV Mobitz I.", treatment:"Observación y ajuste de cronótropos negativos." },
+      { id:"second_degree_avb_type1", name:"Bloqueo AV 2° Mobitz I (Wenckebach)", name_en:"2° AVB Type I", category:"AV Blocks", category_es:"Bloqueos Auriculoventriculares", heart_rate_bpm:62, hr_range:"Normal a bradicárdico", regularity:"Irregular periódico con pausas", p_wave:"Normal, algunas P no conducen", pr_interval_ms:280, pr_interval_range:"Alargamiento progresivo hasta que una P cae", qrs_duration_ms:82, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"390 / 415 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"Conducción decremental intranodal en nodo AV.", etiology:"IAM inferior (arteria CD), toxicidad digitálica.", clinical_presentation:"Asintomático o mareo leve.", differential_diagnosis:"Bloqueo Mobitz II.", treatment:"Benigno; resolver causa subyacente. Atropina si bradicardia sintomática." },
+      { id:"second_degree_avb_type2", name:"Bloqueo AV 2° Mobitz II", name_en:"2° AVB Type II", category:"AV Blocks", category_es:"Bloqueos Auriculoventriculares", heart_rate_bpm:50, hr_range:"Bradicárdico", regularity:"Irregular según ratio", p_wave:"Normal, fallo súbito sin aviso", pr_interval_ms:180, pr_interval_range:"Constante en latidos conducidos", qrs_duration_ms:125, qrs_duration_range:"> 120 ms (infranodal)", qt_qtc_ms:"410 / 420 ms", st_segment:"Alteración secundaria", t_wave:"Discordante", electrophysiology:"Bloqueo infranodal (His o ramas) con falla de todo o nada.", etiology:"IAM anterior extenso, fibrosis calcificada (Lenègre).", clinical_presentation:"Síncope súbito, alto riesgo de paro.", differential_diagnosis:"Mobitz I, bloqueo AV 2:1.", treatment:"¡Emergencia! Marcapasos transcutáneo de inmediato y Marcapasos Permanente DDD." },
+      { id:"second_degree_avb_2to1", name:"Bloqueo AV 2° con Conducción 2:1", name_en:"2° AVB 2:1", category:"AV Blocks", category_es:"Bloqueos Auriculoventriculares", heart_rate_bpm:38, hr_range:"35 - 45 lpm", regularity:"Estrictamente regular", p_wave:"2 ondas P por cada complejo QRS", pr_interval_ms:200, pr_interval_range:"Fijo en conducidos", qrs_duration_ms:95, qrs_duration_range:"Estrecho o ancho", qt_qtc_ms:"420 / 415 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"Cada segundo impulso auricular es bloqueado.", etiology:"Isquemia miocárdica, degeneración de conducción.", clinical_presentation:"Hipotensión ortostática, disnea, fatiga.", differential_diagnosis:"Bradicardia sinusal severa.", treatment:"Marcapasos transcutáneo/temporal y definitivo permanente." },
+      { id:"third_degree_avb", name:"Bloqueo AV de 3° Grado (Completo)", name_en:"3° AV Block", category:"AV Blocks", category_es:"Bloqueos Auriculoventriculares", heart_rate_bpm:32, hr_range:"20 - 40 lpm", regularity:"Regular en P-P y R-R, pero completamente disociados", p_wave:"P sinusales marchan a través del trazado (disociación AV total)", pr_interval_ms:0, pr_interval_range:"Variable caótico", qrs_duration_ms:140, qrs_duration_range:"> 120 ms (escape ventricular)", qt_qtc_ms:"460 / 410 ms", st_segment:"Alteración secundaria", t_wave:"Discordante", electrophysiology:"Interrupción total de la conducción auriculoventricular. Aurículas y ventrículos laten comandados independientemente.", etiology:"IAM transmural, degeneración senil, Chagas, cirugía valvular.", clinical_presentation:"Crisis de Stokes-Adams, shock cardiogénico.", differential_diagnosis:"Disociación AV isorrítmica.", treatment:"¡Emergencia crítica! Marcapasos transcutáneo TCP + Dopamina/Epinefrina y Marcapasos Permanente DDD." },
+      { id:"nsr_with_pjc", name:"Ritmo Sinusal con Extrasístoles de la Unión (PJC)", name_en:"NSR with PJC", category:"Junctional Rhythms", category_es:"Arritmias de la Unión", heart_rate_bpm:74, hr_range:"60 - 100 lpm", regularity:"Regular con latidos prematuros unionales", p_wave:"Invertida o retrógrada en latido ectópico", pr_interval_ms:90, pr_interval_range:"< 120 ms", qrs_duration_ms:80, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"375 / 410 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"Foco en la unión AV se despolariza prematuramente.", etiology:"Toxicidad por digoxina, cafeína, hipoxemia.", clinical_presentation:"Mayormente asintomático.", differential_diagnosis:"PAC, PVC.", treatment:"Observación; retirar excitantes o digoxina." },
+      { id:"junctional_rhythm", name:"Ritmo de Escape de la Unión", name_en:"Junctional Rhythm", category:"Junctional Rhythms", category_es:"Arritmias de la Unión", heart_rate_bpm:46, hr_range:"40 - 60 lpm", regularity:"Regular", p_wave:"Ausente o invertida retrógrada", pr_interval_ms:80, pr_interval_range:"< 120 ms si visible", qrs_duration_ms:80, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"420 / 410 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"Escape pasivo de la unión al fallar el nodo sinusal.", etiology:"Paro sinusal, bradicardia extrema, IAM inferior.", clinical_presentation:"Fatiga, mareo leve.", differential_diagnosis:"Ritmo idioventricular.", treatment:"NUNCA suprimir este escape protector. Tratar causa sinusal." },
+      { id:"accelerated_junctional", name:"Ritmo de la Unión Acelerado", name_en:"Accel Junctional", category:"Junctional Rhythms", category_es:"Arritmias de la Unión", heart_rate_bpm:78, hr_range:"61 - 100 lpm", regularity:"Regular", p_wave:"Retrógrada u oculta", pr_interval_ms:85, pr_interval_range:"< 120 ms", qrs_duration_ms:80, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"370 / 415 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"Automatismo aumentado en unión AV que supera al sinusal.", etiology:"Causa clásica: toxicidad por digoxina. Cirugía cardíaca.", clinical_presentation:"Bien tolerado.", differential_diagnosis:"Ritmo sinusal normal.", treatment:"Dosaje de digoxina y electrolitos; suspender digitálico." },
+      { id:"junctional_tachycardia", name:"Taquicardia de la Unión (NPJT)", name_en:"Junctional Tachy", category:"Junctional Rhythms", category_es:"Arritmias de la Unión", heart_rate_bpm:130, hr_range:"101 - 180 lpm", regularity:"Regular", p_wave:"Retrógrada antes/después del QRS", pr_interval_ms:75, pr_interval_range:"< 120 ms", qrs_duration_ms:82, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"310 / 430 ms", st_segment:"Depresión leve", t_wave:"Normal", electrophysiology:"Automatismo acelerado en la unión AV.", etiology:"Posoperatorio de cirugía congénita pediátrica, IAM masivo.", clinical_presentation:"Hipotensión, bajo gasto.", differential_diagnosis:"TRNAV, taquicardia sinusal.", treatment:"Amiodarona, enfriamiento posoperatorio." },
+      { id:"wandering_pacemaker", name:"Marcapasos Auricular Errante (WAP)", name_en:"Wandering Pacemaker", category:"Junctional Rhythms", category_es:"Arritmias de la Unión", heart_rate_bpm:68, hr_range:"60 - 100 lpm", regularity:"Ligeramente irregular", p_wave:"Al menos 3 morfologías distintas de onda P", pr_interval_ms:140, pr_interval_range:"Variable latido a latido", qrs_duration_ms:80, qrs_duration_range:"60 - 100 ms", qt_qtc_ms:"380 / 410 ms", st_segment:"Isoeléctrico", t_wave:"Normal", electrophysiology:"El marcapasos dominante migra entre NSA, aurículas y unión.", etiology:"EPOC, cor pulmonale, ancianos, tono vagal.", clinical_presentation:"Asintomático.", differential_diagnosis:"Fibrilación auricular, MAT.", treatment:"No requiere antiarrítmicos; optimizar función pulmonar." },
+      { id:"nsr_with_pvc", name:"Ritmo Sinusal con Extrasístoles Ventriculares (PVC)", name_en:"NSR with PVC", category:"Ventricular Rhythms", category_es:"Arritmias Ventriculares", heart_rate_bpm:74, hr_range:"60 - 100 lpm", regularity:"Regular interrumpido con PAUSA COMPENSADORA COMPLETA", p_wave:"Ausente en el latido ventricular", pr_interval_ms:160, pr_interval_range:"Inexistente en PVC", qrs_duration_ms:150, qrs_duration_range:"> 120 ms (ancho y deforme)", qt_qtc_ms:"440 / 430 ms", st_segment:"Discordante", t_wave:"Opuesta a deflexión QRS", electrophysiology:"Foco ectópico ventricular con conducción lenta célula a célula.", etiology:"Isquemia, infarto previo, hipopotasemia, cafeína.", clinical_presentation:"Sensación de salto cardíaco o pausa.", differential_diagnosis:"PAC con aberrancia.", treatment:"Beta-bloqueantes si alta carga (>10%) o ablación por catéter." },
+      { id:"idioventricular", name:"Ritmo Idioventricular de Escape (IVR)", name_en:"Idioventricular", category:"Ventricular Rhythms", category_es:"Arritmias Ventriculares", heart_rate_bpm:30, hr_range:"20 - 40 lpm", regularity:"Regular", p_wave:"Ausente", pr_interval_ms:0, pr_interval_range:"No medible", qrs_duration_ms:160, qrs_duration_range:"> 120 ms (muy ancho)", qt_qtc_ms:"480 / 415 ms", st_segment:"Alteración secundaria", t_wave:"Discordante", electrophysiology:"Marcapasos terciario agónico de Purkinje / miocardio ventricular.", etiology:"Paro inminente, shock cardiogénico, hiperpotasemia.", clinical_presentation:"Comatoso, colapso circulatorio.", differential_diagnosis:"Asistolia, bloqueo de rama.", treatment:"¡NUNCA antiarrítmicos! Epinefrina y Marcapasos Transcutáneo (TCP)." },
+      { id:"accelerated_ivr", name:"Ritmo Idioventricular Acelerado (AIVR)", name_en:"Accelerated IVR", category:"Ventricular Rhythms", category_es:"Arritmias Ventriculares", heart_rate_bpm:80, hr_range:"41 - 100 lpm", regularity:"Regular", p_wave:"Ausente o disociada", pr_interval_ms:0, pr_interval_range:"No medible", qrs_duration_ms:145, qrs_duration_range:"> 120 ms", qt_qtc_ms:"420 / 420 ms", st_segment:"Discordante", t_wave:"Discordante", electrophysiology:"Automatismo ventricular acelerado tras reperfusión miocárdica.", etiology:"Marcador clásico de reperfusión coronaria exitosa post-angioplastia.", clinical_presentation:"Hemodinámicamente estable, asintomático.", differential_diagnosis:"VTach lenta.", treatment:"Expectante y conservador; no requiere antiarrítmicos." },
+      { id:"ventricular_tachycardia", name:"Taquicardia Ventricular Monomórfica (VTach)", name_en:"VTach", category:"Ventricular Rhythms", category_es:"Arritmias Ventriculares", heart_rate_bpm:170, hr_range:"101 - 250 lpm", regularity:"Regular", p_wave:"Disociada u oculta (fusión y captura)", pr_interval_ms:0, pr_interval_range:"Inexistente", qrs_duration_ms:165, qrs_duration_range:"> 140 ms", qt_qtc_ms:"320 / 460 ms", st_segment:"Difícil delimitar", t_wave:"Discordante grande", electrophysiology:"Reentrada ventricular sobre cicatriz fibrótica post-infarto.", etiology:"Cardiopatía isquémica, infarto previo, canalopatías.", clinical_presentation:"Shock, hipotensión severa, síncope, riesgo de FV.", differential_diagnosis:"SVT con bloqueo de rama.", treatment:"Sin pulso: Desfibrilación 200 J. Inestable con pulso: Cardioversión sincronizada. Estable: Amiodarona 150 mg IV." },
+      { id:"ventricular_fibrillation", name:"Fibrilación Ventricular (VFib)", name_en:"VFib", category:"Ventricular Rhythms", category_es:"Arritmias Ventriculares", heart_rate_bpm:350, hr_range:"300 - 500 osc/min", regularity:"Caótico y anárquico", p_wave:"Ausente", pr_interval_ms:0, pr_interval_range:"Inexistente", qrs_duration_ms:0, qrs_duration_range:"Ondas sinusoidales irregulares sin QRS", qt_qtc_ms:"Incalculable", st_segment:"Ausente", t_wave:"Ausente", electrophysiology:"Despolarización caótica fragmentada múltiple sin contracción miocárdica mecánica (Gasto Cardíaco = 0).", etiology:"IAM transmural masivo, electrocución, hipoxia severa.", clinical_presentation:"Paro Cardiorrespiratorio Inmediato. Muerte inminente.", differential_diagnosis:"Torsades de pointes, artefacto.", treatment:"¡PARADA CARDÍACA! ¡DESFIBRILACIÓN INMEDIATA NO SINCRONIZADA 200J! + RCP de alta calidad + Epinefrina 1 mg + Amiodarona 300 mg." },
+      { id:"paced_ventricular", name:"Ritmo con Marcapasos Ventricular", name_en:"Paced Ventricular", category:"Ventricular Rhythms", category_es:"Arritmias Ventriculares", heart_rate_bpm:70, hr_range:"Programado 60-80 lpm", regularity:"Regular", p_wave:"Ausente o disociada", pr_interval_ms:0, pr_interval_range:"No medible", qrs_duration_ms:155, qrs_duration_range:"> 120 ms con espícula previa", qt_qtc_ms:"430 / 420 ms", st_segment:"Discordante", t_wave:"Opuesta a QRS", electrophysiology:"Estimulación eléctrica en ventrículo con espícula y despolarización ventricular lenta.", etiology:"Bloqueo AV completo, FA con respuesta lenta.", clinical_presentation:"Asintomático.", differential_diagnosis:"Ritmo idioventricular.", treatment:"Control de batería, impedancia y umbrales de marcapasos." },
+      { id:"asystole", name:"Asistolia Ventricular", name_en:"Asystole", category:"Ventricular Rhythms", category_es:"Arritmias Ventriculares", heart_rate_bpm:0, hr_range:"0 lpm", regularity:"Línea plana isoeléctrica", p_wave:"Ausente", pr_interval_ms:0, pr_interval_range:"Inexistente", qrs_duration_ms:0, qrs_duration_range:"Ausente", qt_qtc_ms:"0 ms", st_segment:"Línea plana", t_wave:"Ausente", electrophysiology:"Cese absoluto de toda actividad bioeléctrica cardíaca.", etiology:"Etapa final de shock, hipoxia extrema, rotura miocárdica.", clinical_presentation:"Muerte biológica en curso, apnea, midriasis.", differential_diagnosis:"FV fina, desconexión de cables.", treatment:"¡RITMO NO DESFIBRILABLE! RCP inmediata + Epinefrina 1 mg IV cada 3-5 min + Tratar 5H y 5T." }
+    ];
+
+    // --- State Variables ---
+    let currentRhythm = RHYTHMS[0];
+    let currentCategory = 'all';
+    let currentMode = 'dynamic'; // dynamic or static
+    let currentGrid = 'paper';   // paper or digital
+    let caliperActive = false;
+    let audioMuted = false;
+    let audioVol = 0.5;
+    let audioCtx = null;
+    let masterGain = null;
+
+    // Canvas animation
+    let animId = null;
+    let sweepX = 0;
+    let prevY = 140;
+    let lastTime = performance.now();
+    let simTime = 0;
+    let lastBeep = 0;
+
+    // --- Audio Init ---
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioClass();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(audioVol, audioCtx.currentTime);
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playBeep(pitch = 800) {
+      if (audioMuted) return;
+      try {
+        initAudio();
+        if (!audioCtx || !masterGain) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pitch, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.65, now + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } catch(e) {}
+    }
+
+    function toggleAudioMute() {
+      audioMuted = !audioMuted;
+      if (masterGain && audioCtx) {
+        masterGain.gain.setValueAtTime(audioMuted ? 0 : audioVol, audioCtx.currentTime);
+      }
+      const icon = document.getElementById('btn-sound-mute');
+      icon.innerHTML = audioMuted ? '<i data-lucide="volume-x" class="w-4 h-4 text-slate-400"></i>' : '<i data-lucide="volume-2" class="w-4 h-4 text-sky-600"></i>';
+      lucide.createIcons();
+    }
+
+    function changeAudioVol(v) {
+      audioVol = parseFloat(v);
+      if (masterGain && audioCtx) {
+        masterGain.gain.setValueAtTime(audioMuted ? 0 : audioVol, audioCtx.currentTime);
+      }
+    }
+
+    // --- Module Switching ---
+    function switchModule(mod) {
+      ['learning', 'prediction', 'game'].forEach(m => {
+        const sec = document.getElementById(`module-${m}`);
+        const btn = document.getElementById(`nav-btn-${m}`);
+        if (m === mod) {
+          sec.classList.remove('hidden');
+          btn.className = 'flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm border border-clinical-200';
+          btn.querySelector('i').className = `w-4 h-4 ${m === 'learning' ? 'text-sky-600' : m === 'prediction' ? 'text-indigo-600' : 'text-emerald-600'}`;
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/50';
+          btn.querySelector('i').className = 'w-4 h-4 text-slate-400';
+        }
+      });
+      lucide.createIcons();
+
+      if (mod === 'prediction') {
+        updatePredictionParam();
+      } else if (mod === 'learning') {
+        restartCanvas();
+      }
+    }
+
+    // --- Window 1: Learning Functions ---
+    const CATEGORIES = [
+      { id: "all", name: "Todos (27)" },
+      { id: "Sinus Rhythms", name: "Sinusales (6)" },
+      { id: "Atrial Rhythms", name: "Auriculares (5)" },
+      { id: "AV Blocks", name: "Bloqueos AV (5)" },
+      { id: "Junctional Rhythms", name: "De la Unión (5)" },
+      { id: "Ventricular Rhythms", name: "Ventriculares (6)" },
+    ];
+
+    function renderCategories() {
+      const container = document.getElementById('category-chips');
+      container.innerHTML = CATEGORIES.map(c => `
+        <button onclick="selectCategory('${c.id}')" class="text-[11px] px-2.5 py-1 rounded-md font-medium transition-colors ${currentCategory === c.id ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+          ${c.name}
+        </button>
+      `).join('');
+    }
+
+    function selectCategory(catId) {
+      currentCategory = catId;
+      renderCategories();
+      renderRhythmsList();
+    }
+
+    function renderRhythmsList() {
+      const q = document.getElementById('rhythm-search').value.toLowerCase();
+      const filtered = RHYTHMS.filter(r => {
+        const matchCat = currentCategory === 'all' || r.category === currentCategory;
+        const matchQ = r.name.toLowerCase().includes(q) || r.name_en.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const list = document.getElementById('rhythm-list');
+      list.innerHTML = filtered.map(r => `
+        <button onclick="selectRhythm('${r.id}')" class="w-full text-left p-2.5 rounded-lg text-xs transition-all flex items-center justify-between border ${r.id === currentRhythm.id ? 'bg-sky-50/80 border-sky-300 text-sky-950 font-semibold shadow-xs' : 'border-transparent hover:bg-slate-50 text-slate-700'}">
+          <div class="truncate pr-2">
+            <div class="truncate font-medium">${r.name}</div>
+            <div class="text-[10px] text-slate-400 font-mono truncate">${r.name_en}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${r.heart_rate_bpm > 0 ? r.heart_rate_bpm + ' lpm' : '0 lpm'}</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 ${r.id === currentRhythm.id ? 'text-sky-600' : 'text-slate-300'}"></i>
+          </div>
+        </button>
+      `).join('');
+      document.getElementById('rhythm-count-label').innerText = `${filtered.length} ritmos disponibles en vista`;
+      lucide.createIcons();
+    }
+
+    function filterRhythms() {
+      renderRhythmsList();
+    }
+
+    function selectRhythm(id) {
+      const found = RHYTHMS.find(r => r.id === id);
+      if (!found) return;
+      currentRhythm = found;
+      renderRhythmsList();
+      updateDetails();
+      restartCanvas();
+    }
+
+    function updateDetails() {
+      document.getElementById('telemetry-hr').innerText = currentRhythm.heart_rate_bpm > 0 ? currentRhythm.heart_rate_bpm : '--';
+      document.getElementById('telemetry-name').innerText = currentRhythm.name;
+      document.getElementById('details-category-badge').innerText = currentRhythm.category_es;
+
+      // Param Tab
+      document.getElementById('param-hr').innerText = `${currentRhythm.heart_rate_bpm} lpm`;
+      document.getElementById('param-hr-range').innerText = currentRhythm.hr_range;
+      document.getElementById('param-pr').innerText = currentRhythm.pr_interval_ms > 0 ? `${currentRhythm.pr_interval_ms} ms` : 'N/A';
+      document.getElementById('param-pr-range').innerText = currentRhythm.pr_interval_range;
+      document.getElementById('param-qrs').innerText = currentRhythm.qrs_duration_ms > 0 ? `${currentRhythm.qrs_duration_ms} ms` : 'N/A';
+      document.getElementById('param-qrs-range').innerText = currentRhythm.qrs_duration_range;
+      document.getElementById('param-qt').innerText = currentRhythm.qt_qtc_ms;
+
+      document.getElementById('param-pwave').innerText = currentRhythm.p_wave;
+      document.getElementById('param-regularity').innerText = currentRhythm.regularity;
+      document.getElementById('param-st').innerText = currentRhythm.st_segment;
+      document.getElementById('param-twave').innerText = currentRhythm.t_wave;
+
+      // Physio Tab
+      document.getElementById('physio-mechanism').innerText = currentRhythm.electrophysiology;
+      document.getElementById('physio-etiology').innerText = currentRhythm.etiology;
+      document.getElementById('physio-presentation').innerText = currentRhythm.clinical_presentation;
+      document.getElementById('physio-differential').innerText = currentRhythm.differential_diagnosis;
+
+      // Treatment Tab
+      document.getElementById('treatment-protocol').innerText = currentRhythm.treatment;
+    }
+
+    function setTab(tab) {
+      ['params', 'physio', 'treatment'].forEach(t => {
+        const c = document.getElementById(`tab-content-${t}`);
+        const b = document.getElementById(`tab-btn-${t}`);
+        if (t === tab) {
+          c.classList.remove('hidden');
+          b.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white shadow-xs';
+        } else {
+          c.classList.add('hidden');
+          b.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100';
+        }
+      });
+      lucide.createIcons();
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('btn-mode-dynamic').className = mode === 'dynamic' ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs font-semibold' : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900';
+      document.getElementById('btn-mode-static').className = mode === 'static' ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs font-semibold' : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900';
+      restartCanvas();
+    }
+
+    function toggleGrid() {
+      currentGrid = currentGrid === 'paper' ? 'digital' : 'paper';
+      document.getElementById('grid-label').innerText = currentGrid === 'paper' ? 'Papel Médico' : 'Telemetría Digital';
+      document.getElementById('btn-grid-toggle').className = currentGrid === 'paper' ? 'flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' : 'flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
+      restartCanvas();
+    }
+
+    function toggleCaliper() {
+      caliperActive = !caliperActive;
+      const svg = document.getElementById('caliper-svg');
+      const btn = document.getElementById('btn-caliper-toggle');
+      if (caliperActive) {
+        svg.classList.remove('hidden');
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border bg-sky-600 text-white border-sky-700 shadow-sm';
+      } else {
+        svg.classList.add('hidden');
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+      }
+    }
+
+    // --- Canvas Engine (Dynamic & Static) ---
+    function drawGridBackground(ctx, x, w, h) {
+      const isPaper = currentGrid === 'paper';
+      ctx.fillStyle = isPaper ? '#FFF5F5' : '#F8FAFC';
+      ctx.fillRect(x, 0, w, h);
+
+      // Minor 1mm (7.5px)
+      ctx.lineWidth = 0.5;
+      ctx.strokeStyle = isPaper ? '#FECDD3' : '#E2E8F0';
+      ctx.beginPath();
+      for (let px = Math.floor(x/7.5)*7.5; px <= x + w; px += 7.5) {
+        ctx.moveTo(px, 0); ctx.lineTo(px, h);
+      }
+      for (let py = 0; py <= h; py += 7.5) {
+        ctx.moveTo(x, py); ctx.lineTo(x + w, py);
+      }
+      ctx.stroke();
+
+      // Major 5mm (37.5px)
+      ctx.lineWidth = 1.0;
+      ctx.strokeStyle = isPaper ? '#FDA4AF' : '#CBD5E1';
+      ctx.beginPath();
+      for (let px = Math.floor(x/37.5)*37.5; px <= x + w; px += 37.5) {
+        ctx.moveTo(px, 0); ctx.lineTo(px, h);
+      }
+      for (let py = 0; py <= h; py += 37.5) {
+        ctx.moveTo(x, py); ctx.lineTo(x + w, py);
+      }
+      ctx.stroke();
+    }
+
+    function getVoltageAtTime(t, rId) {
+      // Gaussian wave helper
+      const g = (time, center, w, amp) => {
+        if (w <= 0) return 0;
+        return amp * Math.exp(-Math.pow(time - center, 2) / (2 * Math.pow(w, 2)));
+      };
+
+      if (rId === 'asystole') {
+        const v = 0.02 * Math.sin(t * 1.5) + (Math.random() - 0.5) * 0.015;
+        return { voltage: v, isR: false };
+      }
+      if (rId === 'ventricular_fibrillation') {
+        const f1 = 4.2 + 0.8 * Math.sin(t * 1.5);
+        const f2 = 6.8 + 1.2 * Math.cos(t * 2.1);
+        const f3 = 9.5 + 1.5 * Math.sin(t * 3.7);
+        const a = 0.45 + 0.25 * Math.sin(t * 0.9);
+        const v = a * (0.55 * Math.sin(2 * Math.PI * f1 * t) + 0.35 * Math.sin(2 * Math.PI * f2 * t) + 0.20 * Math.sin(2 * Math.PI * f3 * t)) + (Math.random() - 0.5) * 0.04;
+        return { voltage: v, isR: false };
+      }
+
+      // 1. Third Degree AV Block: Complete AV Dissociation
+      if (rId === 'third_degree_avb') {
+        let v = 0;
+        const pCycle = t % 0.80; // independent P at ~75 bpm
+        v += g(pCycle, 0.12, 0.045, 0.16);
+        const vCycle = t % 1.85; // independent wide escape at ~32 bpm
+        const rTime = 0.40;
+        const rVal = g(vCycle, rTime, 0.055, 1.15);
+        v += -0.15 * g(vCycle, rTime - 0.03, 0.02, 1);
+        v += rVal;
+        v += g(vCycle, rTime + 0.055, 0.065, -0.65);
+        v += g(vCycle, rTime + 0.32, 0.090, -0.42);
+        v += (Math.random() - 0.5) * 0.02;
+        return { voltage: v, isR: rVal > 0.80 };
+      }
+
+      // 2. Mobitz I (Wenckebach): PR prolongs then drops QRS
+      if (rId === 'second_degree_avb_type1') {
+        const cycleT = t % 3.20;
+        const beatIdx = Math.floor(cycleT / 0.80);
+        const beatT = cycleT % 0.80;
+        let v = 0;
+        let isR = false;
+        if (beatIdx < 3) {
+          const prs = [0.16, 0.24, 0.32];
+          const pr = prs[beatIdx];
+          const rTime = 0.20 + pr;
+          v += g(beatT, rTime - pr, 0.045, 0.16);
+          v += -0.15 * g(beatT, rTime - 0.025, 0.015, 1);
+          const rVal = g(beatT, rTime, 0.022, 1.25);
+          v += rVal;
+          v += g(beatT, rTime + 0.030, 0.020, -0.32);
+          v += g(beatT, rTime + 0.28, 0.075, 0.32);
+          if (rVal > 0.85) isR = true;
+        } else {
+          v += g(beatT, 0.20, 0.045, 0.16); // Dropped QRS
+        }
+        v += (Math.random() - 0.5) * 0.02;
+        return { voltage: v, isR };
+      }
+
+      // 3. Mobitz II: Fixed PR, wide QRS, sudden dropped beat
+      if (rId === 'second_degree_avb_type2') {
+        const cycleT = t % 2.55;
+        const beatIdx = Math.floor(cycleT / 0.85);
+        const beatT = cycleT % 0.85;
+        let v = 0;
+        let isR = false;
+        if (beatIdx < 2) {
+          const pr = 0.18;
+          const rTime = 0.38;
+          v += g(beatT, rTime - pr, 0.045, 0.16);
+          v += -0.15 * g(beatT, rTime - 0.03, 0.02, 1);
+          const rVal = g(beatT, rTime, 0.055, 1.15);
+          v += rVal;
+          v += g(beatT, rTime + 0.055, 0.065, -0.65);
+          v += g(beatT, rTime + 0.32, 0.090, -0.42);
+          if (rVal > 0.85) isR = true;
+        } else {
+          v += g(beatT, 0.20, 0.045, 0.16);
+        }
+        v += (Math.random() - 0.5) * 0.02;
+        return { voltage: v, isR };
+      }
+
+      // 4. 2:1 AV Block: 2 P waves per 1 QRS
+      if (rId === 'second_degree_avb_2to1') {
+        const cycleT = t % 1.50;
+        const p1Time = 0.15;
+        const rTime = 0.33;
+        const p2Time = 0.90;
+        let v = 0;
+        v += g(cycleT, p1Time, 0.045, 0.16);
+        v += -0.15 * g(cycleT, rTime - 0.025, 0.015, 1);
+        const rVal = g(cycleT, rTime, 0.024, 1.25);
+        v += rVal;
+        v += g(cycleT, rTime + 0.030, 0.020, -0.32);
+        v += g(cycleT, rTime + 0.28, 0.075, 0.32);
+        v += g(cycleT, p2Time, 0.045, 0.16);
+        v += (Math.random() - 0.5) * 0.02;
+        return { voltage: v, isR: rVal > 0.85 };
+      }
+
+      // 5. Sinus Exit Block: dropped beat where pause is exact multiple of PP
+      if (rId === 'sinus_exit_block') {
+        const cycleT = t % 3.40;
+        let v = 0;
+        let isR = false;
+        const beats = [0.0, 0.85, 2.55];
+        beats.forEach(bOffset => {
+          const bT = cycleT - bOffset;
+          if (bT >= 0 && bT < 0.85) {
+            const rTime = 0.36;
+            v += g(bT, rTime - 0.16, 0.045, 0.16);
+            v += -0.15 * g(bT, rTime - 0.025, 0.015, 1);
+            const rVal = g(bT, rTime, 0.022, 1.25);
+            v += rVal;
+            v += g(bT, rTime + 0.030, 0.020, -0.32);
+            v += g(bT, rTime + 0.28, 0.075, 0.32);
+            if (rVal > 0.85) isR = true;
+          }
+        });
+        v += (Math.random() - 0.5) * 0.02;
+        return { voltage: v, isR };
+      }
+
+      // 6. Sinus Arrest: prolonged pause > 2.0s
+      if (rId === 'sinus_arrest') {
+        const cycleT = t % 4.85;
+        let v = 0;
+        let isR = false;
+        const beats = [0.0, 3.25, 4.05];
+        beats.forEach(bOffset => {
+          const bT = cycleT - bOffset;
+          if (bT >= 0 && bT < 0.80) {
+            const rTime = 0.36;
+            v += g(bT, rTime - 0.16, 0.045, 0.16);
+            v += -0.15 * g(bT, rTime - 0.025, 0.015, 1);
+            const rVal = g(bT, rTime, 0.022, 1.25);
+            v += rVal;
+            v += g(bT, rTime + 0.030, 0.020, -0.32);
+            v += g(bT, rTime + 0.28, 0.075, 0.32);
+            if (rVal > 0.85) isR = true;
+          }
+        });
+        v += (Math.random() - 0.5) * 0.02;
+        return { voltage: v, isR };
+      }
+
+      // 7. NSR with PAC: premature beat with abnormal P
+      if (rId === 'nsr_with_pac') {
+        const cycleT = t % 3.10;
+        let v = 0;
+        let isR = false;
+        if (cycleT < 0.80) {
+          const bT = cycleT;
+          const rTime = 0.36;
+          v += g(bT, rTime - 0.16, 0.045, 0.16);
+          v += -0.15 * g(bT, rTime - 0.025, 0.015, 1);
+          const rVal = g(bT, rTime, 0.022, 1.25);
+          v += rVal;
+          v += g(bT, rTime + 0.030, 0.020, -0.32);
+          v += g(bT, rTime + 0.28, 0.075, 0.32);
+          if (rVal > 0.85) isR = true;
+        } else if (cycleT < 1.60) {
+          const bT = cycleT - 0.80;
+          const rTime = 0.36;
+          v += g(bT, rTime - 0.16, 0.045, 0.16);
+          v += -0.15 * g(bT, rTime - 0.025, 0.015, 1);
+          const rVal = g(bT, rTime, 0.022, 1.25);
+          v += rVal;
+          v += g(bT, rTime + 0.030, 0.020, -0.32);
+          v += g(bT, rTime + 0.28, 0.075, 0.32);
+          if (rVal > 0.85) isR = true;
+        } else if (cycleT < 2.12) {
+          const bT = cycleT - 1.60;
+          const rTime = 0.23;
+          v += g(bT, rTime - 0.13, 0.035, 0.24);
+          v += -0.15 * g(bT, rTime - 0.025, 0.015, 1);
+          const rVal = g(bT, rTime, 0.022, 1.25);
+          v += rVal;
+          v += g(bT, rTime + 0.030, 0.020, -0.32);
+          v += g(bT, rTime + 0.28, 0.075, 0.32);
+          if (rVal > 0.85) isR = true;
+        }
+        v += (Math.random() - 0.5) * 0.02;
+        return { voltage: v, isR };
+      }
+
+      // 8. NSR with PJC: premature inverted P
+      if (rId === 'nsr_with_pjc') {
+        const cycleT = t % 3.20;
+        let v = 0;
+        let isR = false;
+        if (cycleT < 0.80) {
+          const bT = cycleT;
+          const rTime = 0.36;
+          v += g(bT, rTime - 0.16, 0.045, 0.16);
+          v += -0.15 * g(bT, rTime - 0.025, 0.015, 1);
+          const rVal = g(bT, rTime, 0.022, 1.25);
+          v += rVal;
+          v += g(bT, rTime + 0.030, 0.020, -0.32);
+          v += g(bT, rTime + 0.28, 0.075, 0.32);
+          if (rVal > 0.85) isR = true;
+        } else if (cycleT < 1.60) {
+          const bT = cycleT - 0.80;
+          const rTime = 0.36;
+          v += g(bT, rTime - 0.16, 0.045, 0.16);
+          v += -0.15 * g(bT, rTime - 0.025, 0.015, 1);
+          const rVal = g(bT, rTime, 0.022, 1.25);
+          v += rVal;
+          v += g(bT, rTime + 0.030, 0.020, -0.32);
+          v += g(bT, rTime + 0.28, 0.075, 0.32);
+          if (rVal > 0.85) isR = true;
+        } else if (cycleT < 2.12) {
+          const bT = cycleT - 1.60;
+          const rTime = 0.19;
+          v += g(bT, rTime - 0.09, 0.035, -0.18);
+          v += -0.15 * g(bT, rTime - 0.025, 0.015, 1);
+          const rVal = g(bT, rTime, 0.022, 1.25);
+          v += rVal;
+          v += g(bT, rTime + 0.030, 0.020, -0.32);
+          v += g(bT, rTime + 0.28, 0.075, 0.32);
+          if (rVal > 0.85) isR = true;
+        }
+        v += (Math.random() - 0.5) * 0.02;
+        return { voltage: v, isR };
+      }
+
+      // 9. NSR with PVC: premature wide bizarre QRS with full compensatory pause
+      if (rId === 'nsr_with_pvc') {
+        const cycleT = t % 3.20;
+        let v = 0;
+        let isR = false;
+        if (cycleT < 0.80) {
+          const bT = cycleT;
+          const rTime = 0.36;
+          v += g(bT, rTime - 0.16, 0.045, 0.16);
+          v += -0.15 * g(bT, rTime - 0.025, 0.015, 1);
+          const rVal = g(bT, rTime, 0.022, 1.25);
+          v += rVal;
+          v += g(bT, rTime + 0.030, 0.020, -0.32);
+          v += g(bT, rTime + 0.28, 0.075, 0.32);
+          if (rVal > 0.85) isR = true;
+        } else if (cycleT < 1.60) {
+          const bT = cycleT - 0.80;
+          const rTime = 0.36;
+          v += g(bT, rTime - 0.16, 0.045, 0.16);
+          v += -0.15 * g(bT, rTime - 0.025, 0.015, 1);
+          const rVal = g(bT, rTime, 0.022, 1.25);
+          v += rVal;
+          v += g(bT, rTime + 0.030, 0.020, -0.32);
+          v += g(bT, rTime + 0.28, 0.075, 0.32);
+          if (rVal > 0.85) isR = true;
+        } else if (cycleT < 2.10) {
+          const bT = cycleT - 1.60;
+          const rTime = 0.20;
+          const rVal = g(bT, rTime, 0.055, 1.30);
+          v += rVal;
+          v += g(bT, rTime + 0.055, 0.065, -0.75);
+          v += g(bT, rTime + 0.30, 0.090, -0.50);
+          if (rVal > 0.85) isR = true;
+        }
+        v += (Math.random() - 0.5) * 0.02;
+        return { voltage: v, isR };
+      }
+
+      // 10. Wandering Pacemaker
+      if (rId === 'wandering_pacemaker') {
+        const cycleT = t % 3.50;
+        const pConfigs = [
+          { start: 0.0, dur: 0.85, pAmp: 0.18, pr: 0.16 },
+          { start: 0.85, dur: 0.90, pAmp: 0.07, pr: 0.12 },
+          { start: 1.75, dur: 0.85, pAmp: -0.14, pr: 0.10 },
+          { start: 2.60, dur: 0.90, pAmp: 0.22, pr: 0.18 },
+        ];
+        let v = 0;
+        let isR = false;
+        pConfigs.forEach(cfg => {
+          const bT = cycleT - cfg.start;
+          if (bT >= 0 && bT < cfg.dur) {
+            const rTime = 0.36;
+            v += g(bT, rTime - cfg.pr, 0.045, cfg.pAmp);
+            v += -0.15 * g(bT, rTime - 0.025, 0.015, 1);
+            const rVal = g(bT, rTime, 0.022, 1.25);
+            v += rVal;
+            v += g(bT, rTime + 0.030, 0.020, -0.32);
+            v += g(bT, rTime + 0.28, 0.075, 0.32);
+            if (rVal > 0.85) isR = true;
+          }
+        });
+        v += (Math.random() - 0.5) * 0.02;
+        return { voltage: v, isR };
+      }
+
+      let bpm = 72, hasP = true, pInv = false, wide = false, pSpike = false, vSpike = false, pr = 0.16;
+      if (rId === 'sinus_bradycardia') bpm = 48;
+      else if (rId === 'sinus_tachycardia') { bpm = 128; pr = 0.13; }
+      else if (rId === 'svt') { bpm = 185; hasP = false; }
+      else if (rId === 'paced_atrial') { bpm = 70; pSpike = true; }
+      else if (rId === 'first_degree_avb') { bpm = 68; pr = 0.26; }
+      else if (rId === 'junctional_rhythm') { bpm = 46; pInv = true; pr = 0.08; }
+      else if (rId === 'accelerated_junctional') { bpm = 78; pInv = true; pr = 0.08; }
+      else if (rId === 'junctional_tachycardia') { bpm = 130; pInv = true; pr = 0.07; }
+      else if (rId === 'idioventricular') { bpm = 30; hasP = false; wide = true; }
+      else if (rId === 'accelerated_ivr') { bpm = 80; hasP = false; wide = true; }
+      else if (rId === 'ventricular_tachycardia') { bpm = 170; hasP = false; wide = true; }
+      else if (rId === 'paced_ventricular') { bpm = 70; hasP = false; vSpike = true; wide = true; }
+
+      let rr = 60.0 / bpm;
+      if (rId === 'atrial_fibrillation') rr = 0.52 + 0.15 * Math.sin(t * 0.8);
+      else if (rId === 'sinus_arrhythmia') rr = 0.85 + 0.20 * Math.sin(2 * Math.PI * t / 4.0);
+
+      const cycle = t % rr;
+      const rTime = Math.max(0.20, pr + 0.06);
+      const pTime = rTime - pr;
+      const qTime = rTime - 0.025;
+      const sTime = rTime + 0.030;
+      const tTime = rTime + (wide ? 0.35 : 0.28);
+
+      let v = 0;
+      if (pSpike && Math.abs(cycle - (pTime - 0.035)) < 0.015) v += 1.6;
+      if (vSpike && Math.abs(cycle - (rTime - 0.025)) < 0.015) v += 1.8;
+
+      if (hasP) {
+        const pAmp = pInv ? -0.16 : 0.16;
+        v += g(cycle, pTime, 0.045, pAmp);
+      }
+      v += -0.15 * g(cycle, qTime, 0.015, 1);
+      const rVal = (wide ? 1.10 : 1.25) * g(cycle, rTime, wide ? 0.055 : 0.022, 1);
+      v += rVal;
+      v += (wide ? -0.65 : -0.32) * g(cycle, sTime, wide ? 0.060 : 0.020, 1);
+      v += (wide ? -0.45 : 0.32) * g(cycle, tTime, wide ? 0.090 : 0.075, 1);
+
+      if (rId === 'atrial_flutter') {
+        const f = (t % 0.20) / 0.20;
+        v += -0.22 * (2 * (f - Math.floor(f + 0.5)));
+      } else if (rId === 'atrial_fibrillation') {
+        v += 0.08 * Math.sin(2 * Math.PI * 6.5 * t) + 0.05 * Math.sin(2 * Math.PI * 8.2 * t);
+      }
+
+      v += (Math.random() - 0.5) * 0.02;
+      return { voltage: v, isR: rVal > 0.85 };
+    }
+
+    function restartCanvas() {
+      if (animId) cancelAnimationFrame(animId);
+      const canvas = document.getElementById('ecg-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      if (currentMode === 'static') {
+        // Draw static 6-second strip
+        drawGridBackground(ctx, 0, w, h);
+        const centerY = h / 2;
+        const pxPerMv = (h * 0.40) / 1.5;
+
+        // Calibration pulse at x = 15
+        ctx.lineWidth = 2.0;
+        ctx.strokeStyle = currentGrid === 'paper' ? '#0F172A' : '#0369A1';
+        ctx.beginPath();
+        ctx.moveTo(10, centerY); ctx.lineTo(20, centerY);
+        ctx.lineTo(20, centerY - pxPerMv * 1.0);
+        ctx.lineTo(20 + 37.5, centerY - pxPerMv * 1.0);
+        ctx.lineTo(20 + 37.5, centerY); ctx.lineTo(45, centerY);
+        ctx.stroke();
+
+        // 3 sec mark
+        ctx.fillStyle = currentGrid === 'paper' ? '#BE123C' : '#0284C7';
+        ctx.font = '10px JetBrains Mono';
+        ctx.fillRect(w / 2 - 1.5, 0, 3, 10);
+        ctx.fillText('3 SEC', w / 2 - 14, 22);
+        ctx.fillRect(w - 4, 0, 3, 10);
+        ctx.fillText('6 SEC', w - 38, 22);
+
+        // Wave
+        const waveStartX = 65;
+        const usableW = w - waveStartX - 15;
+        const totalSamples = 1200;
+        ctx.beginPath();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = currentGrid === 'paper' ? '#0F172A' : '#0284C7';
+
+        for (let i = 0; i < totalSamples; i++) {
+          const t = (i / totalSamples) * 6.0;
+          const { voltage } = getVoltageAtTime(t, currentRhythm.id);
+          const x = waveStartX + (t / 6.0) * usableW;
+          const y = centerY - (voltage * pxPerMv);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      } else {
+        // Dynamic continuous sweep
+        drawGridBackground(ctx, 0, w, h);
+        sweepX = 0;
+        prevY = h / 2;
+        lastTime = performance.now();
+        simTime = 0;
+
+        const pxPerSec = w / 6.0;
+        const pxPerMv = (h * 0.40) / 1.5;
+
+        function loop(now) {
+          const dt = Math.min((now - lastTime) / 1000, 0.05);
+          lastTime = now;
+          simTime += dt;
+
+          const dx = pxPerSec * dt;
+          const nextX = sweepX + dx;
+
+          // Erase ahead
+          const eraseW = Math.max(25, dx * 4);
+          if (sweepX + eraseW > w) {
+            drawGridBackground(ctx, sweepX, w - sweepX, h);
+            drawGridBackground(ctx, 0, (sweepX + eraseW) - w, h);
+          } else {
+            drawGridBackground(ctx, sweepX, eraseW, h);
+          }
+
+          const { voltage, isR } = getVoltageAtTime(simTime, currentRhythm.id);
+          const curY = (h / 2) - (voltage * pxPerMv);
+
+          if (isR && (now - lastBeep > 250)) {
+            playBeep();
+            lastBeep = now;
+            const heart = document.getElementById('pulse-heart');
+            if (heart) {
+              heart.classList.add('scale-125', 'text-rose-700');
+              setTimeout(() => heart.classList.remove('scale-125', 'text-rose-700'), 120);
+            }
+          }
+
+          ctx.beginPath();
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = currentGrid === 'paper' ? '#0F172A' : '#0284C7';
+          ctx.lineCap = 'round';
+
+          if (nextX >= w) {
+            ctx.moveTo(sweepX, prevY); ctx.lineTo(w, curY); ctx.stroke();
+            sweepX = 0; prevY = curY;
+          } else {
+            ctx.moveTo(sweepX, prevY); ctx.lineTo(nextX, curY); ctx.stroke();
+            sweepX = nextX; prevY = curY;
+          }
+
+          animId = requestAnimationFrame(loop);
+        }
+        animId = requestAnimationFrame(loop);
+      }
+    }
+
+    // --- Caliper Dragging Interaction ---
+    let caliperState = {
+      p1: { x: 260, y: 140 },
+      p2: { x: 420, y: 140 },
+      dragging: null,
+      dragInit: null
+    };
+
+    function updateCaliperDOM() {
+      const c1 = document.getElementById('caliper-c1');
+      const c2 = document.getElementById('caliper-c2');
+      const l1 = document.getElementById('caliper-line1');
+      const l2 = document.getElementById('caliper-line2');
+      const conn = document.getElementById('caliper-connector');
+      const hud = document.getElementById('caliper-hud');
+
+      c1.setAttribute('cx', caliperState.p1.x); c1.setAttribute('cy', caliperState.p1.y);
+      c2.setAttribute('cx', caliperState.p2.x); c2.setAttribute('cy', caliperState.p2.y);
+      l1.setAttribute('x1', caliperState.p1.x); l1.setAttribute('x2', caliperState.p1.x);
+      l2.setAttribute('x1', caliperState.p2.x); l2.setAttribute('x2', caliperState.p2.x);
+      conn.setAttribute('x1', caliperState.p1.x); conn.setAttribute('y1', caliperState.p1.y);
+      conn.setAttribute('x2', caliperState.p2.x); conn.setAttribute('y2', caliperState.p2.y);
+
+      const midX = (caliperState.p1.x + caliperState.p2.x) / 2;
+      const topY = Math.min(caliperState.p1.y, caliperState.p2.y) - 30;
+      hud.setAttribute('x', Math.max(10, Math.min(760 - 240, midX - 110)));
+      hud.setAttribute('y', Math.max(10, topY));
+
+      const dtMs = Math.abs(caliperState.p2.x - caliperState.p1.x) * (6000 / 760);
+      const bpm = dtMs > 20 ? Math.round(60000 / dtMs) : 0;
+      const dv = Math.abs(caliperState.p2.y - caliperState.p1.y) * (4.0 / 280);
+
+      document.getElementById('hud-dt').innerText = `${Math.round(dtMs)} ms`;
+      document.getElementById('hud-bpm').innerText = `${bpm} lpm`;
+      document.getElementById('hud-dv').innerText = `${dv.toFixed(2)} mV`;
+    }
+
+    const caliperSvg = document.getElementById('caliper-svg');
+    caliperSvg.addEventListener('mousedown', (e) => {
+      const rect = caliperSvg.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const d1 = Math.hypot(x - caliperState.p1.x, y - caliperState.p1.y);
+      const d2 = Math.hypot(x - caliperState.p2.x, y - caliperState.p2.y);
+
+      if (d1 < 18) caliperState.dragging = 'p1';
+      else if (d2 < 18) caliperState.dragging = 'p2';
+      else caliperState.dragging = 'both';
+
+      caliperState.dragInit = { x, y, p1: {...caliperState.p1}, p2: {...caliperState.p2} };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!caliperState.dragging || !caliperState.dragInit) return;
+      const rect = caliperSvg.getBoundingClientRect();
+      const curX = e.clientX - rect.left;
+      const curY = e.clientY - rect.top;
+      const dx = curX - caliperState.dragInit.x;
+      const dy = curY - caliperState.dragInit.y;
+
+      if (caliperState.dragging === 'p1') {
+        caliperState.p1.x = Math.max(0, Math.min(760, caliperState.dragInit.p1.x + dx));
+        caliperState.p1.y = Math.max(0, Math.min(280, caliperState.dragInit.p1.y + dy));
+      } else if (caliperState.dragging === 'p2') {
+        caliperState.p2.x = Math.max(0, Math.min(760, caliperState.dragInit.p2.x + dx));
+        caliperState.p2.y = Math.max(0, Math.min(280, caliperState.dragInit.p2.y + dy));
+      } else if (caliperState.dragging === 'both') {
+        const span = caliperState.dragInit.p2.x - caliperState.dragInit.p1.x;
+        const newP1X = Math.max(0, Math.min(760 - Math.abs(span), caliperState.dragInit.p1.x + dx));
+        caliperState.p1.x = newP1X;
+        caliperState.p2.x = newP1X + span;
+        caliperState.p1.y = Math.max(0, Math.min(280, caliperState.dragInit.p1.y + dy));
+        caliperState.p2.y = Math.max(0, Math.min(280, caliperState.dragInit.p2.y + dy));
+      }
+      updateCaliperDOM();
+    });
+
+    window.addEventListener('mouseup', () => {
+      caliperState.dragging = null;
+      caliperState.dragInit = null;
+    });
+
+    // --- Window 2: Prediction Functions ---
+    function updatePredictionParam() {
+      const age = parseInt(document.getElementById('inp-age').value);
+      const sex = parseInt(document.getElementById('inp-sex').value);
+      const cp = parseInt(document.getElementById('inp-cp').value);
+      const trestbps = parseInt(document.getElementById('inp-trestbps').value);
+      const chol = parseInt(document.getElementById('inp-chol').value);
+      const fbs = parseInt(document.getElementById('inp-fbs').value);
+      const restecg = parseInt(document.getElementById('inp-restecg').value);
+      const thalach = parseInt(document.getElementById('inp-thalach').value);
+      const exang = parseInt(document.getElementById('inp-exang').value);
+      const oldpeak = parseFloat(document.getElementById('inp-oldpeak').value);
+      const slope = parseInt(document.getElementById('inp-slope').value);
+
+      document.getElementById('lbl-age').innerText = age;
+      document.getElementById('lbl-trestbps').innerText = trestbps;
+      document.getElementById('lbl-chol').innerText = chol;
+      document.getElementById('lbl-thalach').innerText = thalach;
+      document.getElementById('lbl-oldpeak').innerText = oldpeak.toFixed(1);
+
+      // Model calculation
+      let logOdds = -4.2;
+      if (sex === 1) logOdds += 0.8 + Math.max(0, (age - 45) * 0.045);
+      else logOdds += Math.max(0, (age - 55) * 0.040);
+
+      if (cp === 3) logOdds += 1.6;
+      else if (cp === 1) logOdds += 0.9;
+      else if (cp === 2) logOdds += 0.4;
+
+      if (trestbps >= 160) logOdds += 0.9;
+      else if (trestbps >= 140) logOdds += 0.5;
+      else if (trestbps >= 130) logOdds += 0.25;
+
+      if (chol >= 280) logOdds += 0.85;
+      else if (chol >= 240) logOdds += 0.50;
+      else if (chol >= 200) logOdds += 0.20;
+
+      if (fbs === 1) logOdds += 0.45;
+      if (restecg === 2) logOdds += 0.70;
+      else if (restecg === 1) logOdds += 0.55;
+
+      const deficit = (220 - age) - thalach;
+      if (deficit > 30) logOdds += 0.60;
+      else if (deficit > 15) logOdds += 0.30;
+
+      if (exang === 1) logOdds += 1.10;
+      if (oldpeak >= 2.5) logOdds += 1.50;
+      else if (oldpeak >= 1.5) logOdds += 0.95;
+      else if (oldpeak >= 0.5) logOdds += 0.40;
+
+      if (slope === 0) logOdds += 0.85;
+      else if (slope === 1) logOdds += 0.50;
+
+      const prob = 1.0 / (1.0 + Math.exp(-logOdds));
+      const pct = Math.round(prob * 1000) / 10;
+
+      document.getElementById('pred-prob').innerText = `${pct.toFixed(1)}%`;
+      document.getElementById('pred-bar').style.width = `${pct}%`;
+
+      const badge = document.getElementById('pred-risk-badge');
+      const bar = document.getElementById('pred-bar');
+
+      if (pct >= 75) {
+        badge.innerText = 'Riesgo Crítico / Muy Alto';
+        badge.className = 'px-2.5 py-1 text-xs font-medium rounded-md border font-mono bg-rose-50 text-rose-800 border-rose-200';
+        bar.className = 'h-2.5 rounded-full bg-rose-600 transition-all duration-300';
+      } else if (pct >= 50) {
+        badge.innerText = 'Alto Riesgo';
+        badge.className = 'px-2.5 py-1 text-xs font-medium rounded-md border font-mono bg-amber-50 text-amber-800 border-amber-200';
+        bar.className = 'h-2.5 rounded-full bg-amber-500 transition-all duration-300';
+      } else if (pct >= 20) {
+        badge.innerText = 'Riesgo Moderado';
+        badge.className = 'px-2.5 py-1 text-xs font-medium rounded-md border font-mono bg-sky-50 text-sky-800 border-sky-200';
+        bar.className = 'h-2.5 rounded-full bg-sky-500 transition-all duration-300';
+      } else {
+        badge.innerText = 'Bajo Riesgo';
+        badge.className = 'px-2.5 py-1 text-xs font-medium rounded-md border font-mono bg-emerald-50 text-emerald-800 border-emerald-200';
+        bar.className = 'h-2.5 rounded-full bg-emerald-500 transition-all duration-300';
+      }
+
+      // Disease definition
+      if (pct >= 50) {
+        document.getElementById('pred-disease-title').innerText = 'Cardiopatía Isquémica Crónica y Sospecha de Síndrome Coronario';
+        document.getElementById('pred-disease-icd').innerText = 'CIE-10: I25.1 / I20.0';
+        document.getElementById('pred-disease-desc').innerText = 'Estenosis luminal aterosclerótica significativa en arterias coronarias epicárdicas que condiciona hipoperfusión miocárdica inducible con cambios isquémicos en repolarización.';
+      } else {
+        document.getElementById('pred-disease-title').innerText = 'Perfil Cardiovascular Fisiológico / Riesgo Aterogénico Basal';
+        document.getElementById('pred-disease-icd').innerText = 'CIE-10: Z00.0';
+        document.getElementById('pred-disease-desc').innerText = 'Parámetros hemodinámicos y reserva de flujo miocárdico en rango de control sin signos electrofisiológicos de isquemia activa.';
+      }
+
+      // Recommendations
+      document.getElementById('pred-non-pharm').innerHTML = `
+        <li>Patrón dietético mediterráneo cardioprotector: restricción de sal (&lt; 2 g/día de Na+) y grasas saturadas.</li>
+        <li>150 a 300 minutos de ejercicio aeróbico de intensidad moderada por semana.</li>
+        <li>Cesación absoluta del tabaquismo y control de IMC entre 18.5 y 24.9 kg/m².</li>
+      `;
+
+      document.getElementById('pred-pharm').innerHTML = pct >= 50 ? `
+        <li>Terapia con Estatinas de Alta Intensidad: Atorvastatina 40-80 mg/día (meta c-LDL &lt; 55 mg/dL).</li>
+        <li>Antiagregación plaquetaria con Aspirina 100 mg/día vo en prevención secundaria.</li>
+        <li>IECA / ARA-II (Enalapril / Losartán) para control estricto de presión arterial (&lt; 130/80 mmHg).</li>
+        <li>Beta-bloqueantes cardioselectivos (Bisoprolol / Metoprolol) para control de consumo miocárdico de O2.</li>
+      ` : `
+        <li>No se indica farmacoterapia cardioprotectora preventiva específica en este momento.</li>
+        <li>Mantener controles periódicos de perfil lipídico y glucosa en sangre cada 12 meses.</li>
+      `;
+
+      // Render Spider Radar
+      renderSpiderRadar(trestbps, chol, oldpeak, deficit, cp, fbs, pct);
+    }
+
+    function renderSpiderRadar(trestbps, chol, oldpeak, deficit, cp, fbs, pct) {
+      const svg = document.getElementById('pred-radar-svg');
+      const size = 280, center = size / 2, radius = 95;
+      const metrics = [
+        { label: "Presión Sist.", val: Math.min(100, (trestbps/180)*100), norm: (120/180)*100 },
+        { label: "Colesterol", val: Math.min(100, (chol/300)*100), norm: (190/300)*100 },
+        { label: "Depresión ST", val: Math.min(100, (oldpeak/4)*100), norm: 0 },
+        { label: "Déficit FC", val: Math.min(100, Math.max(0, (deficit/60)*100)), norm: 10 },
+        { label: "Angina", val: cp === 3 ? 85 : (cp === 1 ? 55 : (cp === 2 ? 30 : 10)), norm: 10 },
+        { label: "Glucemia", val: fbs === 1 ? 80 : 25, norm: 25 },
+      ];
+
+      function getXY(idx, v) {
+        const angle = (Math.PI * 2 / 6) * idx - Math.PI / 2;
+        const r = (v / 100) * radius;
+        return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) };
+      }
+
+      let webs = [0.25, 0.5, 0.75, 1.0].map(step => {
+        const pts = metrics.map((_, i) => { const {x, y} = getXY(i, step * 100); return `${x},${y}`; }).join(' ');
+        return `<polygon points="${pts}" fill="none" stroke="#E2E8F0" stroke-width="1"/>`;
+      }).join('');
+
+      let spokes = metrics.map((_, i) => {
+        const {x, y} = getXY(i, 100);
+        return `<line x1="${center}" y1="${center}" x2="${x}" y2="${y}" stroke="#E2E8F0" stroke-width="1"/>`;
+      }).join('');
+
+      const normPts = metrics.map((m, i) => { const {x, y} = getXY(i, m.norm); return `${x},${y}`; }).join(' ');
+      const patPts = metrics.map((m, i) => { const {x, y} = getXY(i, m.val); return `${x},${y}`; }).join(' ');
+
+      const fillColor = pct >= 75 ? 'rgba(239, 68, 68, 0.25)' : pct >= 50 ? 'rgba(245, 158, 11, 0.25)' : 'rgba(2, 132, 199, 0.25)';
+      const strokeColor = pct >= 75 ? '#DC2626' : pct >= 50 ? '#D97706' : '#0284C7';
+
+      let labels = metrics.map((m, i) => {
+        const angle = (Math.PI * 2 / 6) * i - Math.PI / 2;
+        const lx = center + (radius + 20) * Math.cos(angle);
+        const ly = center + (radius + 20) * Math.sin(angle);
+        return `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" font-size="9" fill="#475569" font-family="Inter">${m.label}</text>`;
+      }).join('');
+
+      svg.innerHTML = `
+        ${webs}
+        ${spokes}
+        <polygon points="${normPts}" fill="rgba(16, 185, 129, 0.12)" stroke="#10B981" stroke-width="1.8" stroke-dasharray="3 2"/>
+        <polygon points="${patPts}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="2.2"/>
+        ${labels}
+      `;
+    }
+
+    function loadPresetCase(type) {
+      if (type === 'low') {
+        document.getElementById('inp-age').value = 32;
+        document.getElementById('inp-sex').value = 0;
+        document.getElementById('inp-cp').value = 0;
+        document.getElementById('inp-trestbps').value = 115;
+        document.getElementById('inp-chol').value = 175;
+        document.getElementById('inp-fbs').value = 0;
+        document.getElementById('inp-restecg').value = 0;
+        document.getElementById('inp-thalach').value = 178;
+        document.getElementById('inp-exang').value = 0;
+        document.getElementById('inp-oldpeak').value = 0.0;
+        document.getElementById('inp-slope').value = 2;
+      } else if (type === 'mod') {
+        document.getElementById('inp-age').value = 54;
+        document.getElementById('inp-sex').value = 1;
+        document.getElementById('inp-cp').value = 2;
+        document.getElementById('inp-trestbps').value = 142;
+        document.getElementById('inp-chol').value = 245;
+        document.getElementById('inp-fbs').value = 1;
+        document.getElementById('inp-restecg').value = 1;
+        document.getElementById('inp-thalach').value = 142;
+        document.getElementById('inp-exang').value = 0;
+        document.getElementById('inp-oldpeak').value = 1.4;
+        document.getElementById('inp-slope').value = 1;
+      } else {
+        document.getElementById('inp-age').value = 67;
+        document.getElementById('inp-sex').value = 1;
+        document.getElementById('inp-cp').value = 3;
+        document.getElementById('inp-trestbps').value = 168;
+        document.getElementById('inp-chol').value = 295;
+        document.getElementById('inp-fbs').value = 1;
+        document.getElementById('inp-restecg').value = 2;
+        document.getElementById('inp-thalach').value = 108;
+        document.getElementById('inp-exang').value = 1;
+        document.getElementById('inp-oldpeak').value = 3.4;
+        document.getElementById('inp-slope').value = 0;
+      }
+      updatePredictionParam();
+    }
+
+    // --- Window 3: Game Functions ---
+    let gameState = {
+      isPlaying: false,
+      currentChallenge: null,
+      verification: null,
+      attempts: 0,
+      correct: 0,
+      streak: 0,
+      bestStreak: 0,
+      timeLeft: 60,
+      timerId: null,
+      animId: null
+    };
+
+    function renderGameColumns() {
+      const container = document.getElementById('game-columns-container');
+      const cats = [
+        { name: "Sinusales (6)", list: RHYTHMS.filter(r => r.category === 'Sinus Rhythms') },
+        { name: "Auriculares (5)", list: RHYTHMS.filter(r => r.category === 'Atrial Rhythms') },
+        { name: "Bloqueos AV (5)", list: RHYTHMS.filter(r => r.category === 'AV Blocks') },
+        { name: "De la Unión (5)", list: RHYTHMS.filter(r => r.category === 'Junctional Rhythms') },
+        { name: "Ventriculares (6)", list: RHYTHMS.filter(r => r.category === 'Ventricular Rhythms') },
+      ];
+
+      container.innerHTML = cats.map(c => `
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-700 bg-slate-100 px-2 py-1 rounded">${c.name}</div>
+          ${c.list.map(r => `
+            <button id="game-btn-${r.id}" onclick="submitGameAnswer('${r.id}')" disabled class="w-full text-left p-2 rounded-lg text-[11px] font-medium transition-all border bg-slate-50 border-slate-100 text-slate-400 cursor-not-allowed">
+              ${r.name_en}
+            </button>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    function openSkillStatModal() {
+      document.getElementById('skillstat-modal').classList.remove('hidden');
+    }
+
+    function closeSkillStatModal() {
+      document.getElementById('skillstat-modal').classList.add('hidden');
+    }
+
+    function confirmStartGame() {
+      closeSkillStatModal();
+      startGame();
+    }
+
+    function closeTimeUpModal() {
+      document.getElementById('timeup-modal').classList.add('hidden');
+      resetGame();
+    }
+
+    function endGameRound() {
+      gameState.isPlaying = false;
+      if (gameState.timerId) clearInterval(gameState.timerId);
+      if (gameState.animId) cancelAnimationFrame(gameState.animId);
+
+      RHYTHMS.forEach(r => {
+        const b = document.getElementById(`game-btn-${r.id}`);
+        if (b) b.disabled = true;
+      });
+
+      document.getElementById('timeup-modal').classList.remove('hidden');
+      document.getElementById('timeup-summary-score').innerText = `${gameState.correct} / ${gameState.attempts}`;
+      const acc = gameState.attempts > 0 ? Math.round((gameState.correct / gameState.attempts) * 100) : 0;
+      document.getElementById('timeup-summary-acc').innerText = `${acc}%`;
+      document.getElementById('timeup-summary-streak').innerText = `${gameState.bestStreak} consecutivas`;
+      lucide.createIcons();
+    }
+
+    function startGame() {
+      document.getElementById('timeup-modal').classList.add('hidden');
+      gameState.isPlaying = true;
+      gameState.attempts = 0;
+      gameState.correct = 0;
+      gameState.streak = 0;
+      gameState.timeLeft = 60;
+      gameState.verification = null;
+
+      document.getElementById('game-btn-play').classList.add('hidden');
+      document.getElementById('game-btn-reset').classList.remove('hidden');
+      document.getElementById('game-btn-next').classList.add('hidden');
+      document.getElementById('game-feedback').classList.add('hidden');
+
+      loadNextGameChallenge();
+      startTimer();
+    }
+
+    function resetGame() {
+      gameState.isPlaying = false;
+      if (gameState.timerId) clearInterval(gameState.timerId);
+      if (gameState.animId) cancelAnimationFrame(gameState.animId);
+
+      gameState.attempts = 0;
+      gameState.correct = 0;
+      gameState.streak = 0;
+      gameState.timeLeft = 60;
+      gameState.currentChallenge = null;
+      gameState.verification = null;
+
+      document.getElementById('skillstat-modal').classList.add('hidden');
+      document.getElementById('timeup-modal').classList.add('hidden');
+      document.getElementById('game-btn-play').classList.remove('hidden');
+      document.getElementById('game-btn-reset').classList.add('hidden');
+      document.getElementById('game-btn-next').classList.add('hidden');
+      document.getElementById('game-feedback').classList.add('hidden');
+
+      updateGameScoreboard();
+      renderGameColumns();
+
+      // Clear canvas
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      drawGridBackground(ctx, 0, canvas.width, canvas.height);
+    }
+
+    function startTimer() {
+      if (gameState.timerId) clearInterval(gameState.timerId);
+      gameState.timerId = setInterval(() => {
+        if (gameState.verification) return;
+        gameState.timeLeft--;
+        if (gameState.timeLeft <= 0) {
+          clearInterval(gameState.timerId);
+          gameState.timeLeft = 0;
+          endGameRound();
+        }
+        document.getElementById('game-timer').innerText = `00:${gameState.timeLeft.toString().padStart(2, '0')}`;
+      }, 1000);
+    }
+
+    function loadNextGameChallenge() {
+      gameState.verification = null;
+      document.getElementById('game-btn-next').classList.add('hidden');
+      document.getElementById('game-feedback').classList.add('hidden');
+
+      // Pick random rhythm
+      const rand = RHYTHMS[Math.floor(Math.random() * RHYTHMS.length)];
+      gameState.currentChallenge = rand;
+
+      // Enable answer buttons
+      RHYTHMS.forEach(r => {
+        const btn = document.getElementById(`game-btn-${r.id}`);
+        if (btn) {
+          btn.disabled = false;
+          btn.className = 'w-full text-left p-2 rounded-lg text-[11px] font-medium transition-all border bg-slate-50 hover:bg-sky-50 border-slate-200 text-slate-700 cursor-pointer';
+        }
+      });
+
+      // Start challenge animation
+      runGameCanvas(rand.id);
+    }
+
+    function nextRhythmGame() {
+      loadNextGameChallenge();
+    }
+
+    function runGameCanvas(rId) {
+      if (gameState.animId) cancelAnimationFrame(gameState.animId);
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      drawGridBackground(ctx, 0, w, h);
+
+      let sweep = 0, pY = h / 2, sTime = 0, lT = performance.now();
+      const pxPerSec = w / 6.0;
+      const pxPerMv = (h * 0.40) / 1.5;
+
+      function loop(now) {
+        const dt = Math.min((now - lT) / 1000, 0.05);
+        lT = now;
+        sTime += dt;
+
+        const dx = pxPerSec * dt;
+        const nextX = sweep + dx;
+
+        const eraseW = Math.max(25, dx * 4);
+        if (sweep + eraseW > w) {
+          drawGridBackground(ctx, sweep, w - sweep, h);
+          drawGridBackground(ctx, 0, (sweep + eraseW) - w, h);
+        } else {
+          drawGridBackground(ctx, sweep, eraseW, h);
+        }
+
+        const { voltage, isR } = getVoltageAtTime(sTime, rId);
+        const curY = (h / 2) - (voltage * pxPerMv);
+
+        if (isR && (now - lastBeep > 250)) {
+          playBeep();
+          lastBeep = now;
+        }
+
+        ctx.beginPath();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = currentGrid === 'paper' ? '#0F172A' : '#0284C7';
+        ctx.lineCap = 'round';
+
+        if (nextX >= w) {
+          ctx.moveTo(sweep, pY); ctx.lineTo(w, curY); ctx.stroke();
+          sweep = 0; pY = curY;
+        } else {
+          ctx.moveTo(sweep, pY); ctx.lineTo(nextX, curY); ctx.stroke();
+          sweep = nextX; pY = curY;
+        }
+
+        gameState.animId = requestAnimationFrame(loop);
+      }
+      gameState.animId = requestAnimationFrame(loop);
+    }
+
+    function submitGameAnswer(selectedId) {
+      if (!gameState.isPlaying || gameState.verification || !gameState.currentChallenge || gameState.timeLeft <= 0) return;
+
+      const isCorrect = (selectedId === gameState.currentChallenge.id);
+      gameState.attempts++;
+      if (isCorrect) {
+        gameState.correct++;
+        gameState.streak++;
+        if (gameState.streak > gameState.bestStreak) gameState.bestStreak = gameState.streak;
+      } else {
+        gameState.streak = 0;
+      }
+
+      gameState.verification = {
+        is_correct: isCorrect,
+        correct_id: gameState.currentChallenge.id,
+        correct_name: gameState.currentChallenge.name,
+        correct_name_en: gameState.currentChallenge.name_en,
+        category: gameState.currentChallenge.category_es,
+        prep_rhythm_id: gameState.currentChallenge.id
+      };
+
+      updateGameScoreboard();
+
+      // Disable buttons and highlight correct / incorrect
+      RHYTHMS.forEach(r => {
+        const btn = document.getElementById(`game-btn-${r.id}`);
+        if (btn) {
+          btn.disabled = true;
+          if (r.id === gameState.currentChallenge.id) {
+            btn.className = 'w-full text-left p-2 rounded-lg text-[11px] font-bold border bg-emerald-100 border-emerald-500 text-emerald-950';
+          } else if (r.id === selectedId && !isCorrect) {
+            btn.className = 'w-full text-left p-2 rounded-lg text-[11px] font-bold border bg-rose-100 border-rose-400 text-rose-950';
+          } else {
+            btn.className = 'w-full text-left p-2 rounded-lg text-[11px] font-medium border bg-slate-50 border-slate-100 text-slate-400 cursor-not-allowed';
+          }
+        }
+      });
+
+      // Show Feedback Box
+      const box = document.getElementById('game-feedback');
+      box.classList.remove('hidden');
+      box.className = isCorrect ? 'p-4 rounded-xl border shadow-sm bg-emerald-50/90 border-emerald-300 text-emerald-950' : 'p-4 rounded-xl border shadow-sm bg-rose-50/90 border-rose-300 text-rose-950';
+
+      document.getElementById('game-feedback-icon').innerHTML = isCorrect ? '<i data-lucide="check-circle" class="w-6 h-6 text-emerald-600 shrink-0"></i>' : '<i data-lucide="x-circle" class="w-6 h-6 text-rose-600 shrink-0"></i>';
+      document.getElementById('game-feedback-title').innerText = isCorrect ? `¡Excelente diagnóstico! ${gameState.currentChallenge.name} (${gameState.currentChallenge.name_en})` : `Incorrecto. Trazado: ${gameState.currentChallenge.name} (${gameState.currentChallenge.name_en})`;
+      document.getElementById('game-feedback-category').innerText = `Categoría: ${gameState.currentChallenge.category_es}`;
+
+      document.getElementById('game-crit-hr').innerText = `Frecuencia: ${gameState.currentChallenge.heart_rate_bpm} lpm (${gameState.currentChallenge.hr_range})`;
+      document.getElementById('game-crit-reg').innerText = `Regularidad: ${gameState.currentChallenge.regularity}`;
+      document.getElementById('game-crit-pwave').innerText = `Onda P: ${gameState.currentChallenge.p_wave}`;
+      document.getElementById('game-crit-qrs').innerText = `QRS: ${gameState.currentChallenge.qrs_duration_ms} ms (${gameState.currentChallenge.qrs_duration_range})`;
+      document.getElementById('game-crit-treatment').innerText = gameState.currentChallenge.treatment;
+
+      document.getElementById('game-btn-next').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function updateGameScoreboard() {
+      document.getElementById('game-attempts').innerText = gameState.attempts;
+      document.getElementById('game-correct').innerText = gameState.correct;
+      const acc = gameState.attempts > 0 ? Math.round((gameState.correct / gameState.attempts) * 100) : 0;
+      document.getElementById('game-accuracy').innerText = `${acc}%`;
+      document.getElementById('game-streak').innerText = `${gameState.streak} / ${gameState.bestStreak}`;
+    }
+
+    function goToPrepMode() {
+      if (!gameState.verification) return;
+      selectRhythm(gameState.verification.prep_rhythm_id);
+      switchModule('learning');
+    }
+
+    // --- Window Init ---
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCategories();
+      renderRhythmsList();
+      updateDetails();
+      restartCanvas();
+      renderGameColumns();
+      updatePredictionParam();
+      lucide.createIcons();
+      updateCaliperDOM();
+    });
+  </script>
+</body>
+</html>
