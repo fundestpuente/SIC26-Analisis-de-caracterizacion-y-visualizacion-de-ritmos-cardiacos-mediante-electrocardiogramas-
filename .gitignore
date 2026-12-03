@@ -1,0 +1,43 @@
+# Node.js dependencies and build artifacts
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+*.local
+.env
+.env.*
+
+# Python caches and virtual environments
+__pycache__/
+backend/app/**/__pycache__/
+backend/**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+venv/
+.venv/
+backend/venv/
+**/venv/
+env/
+ENV/
+
+# Logs and system files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE config files
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
